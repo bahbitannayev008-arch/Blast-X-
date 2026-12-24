@@ -3823,13 +3823,20 @@ function updateSelectedCountryLabel() {
   document.getElementById("acc-selected-country").textContent = `Selected: ${c.flag} ${c.name}`;
 }
 
-function finalizeAccountSetup(isGuest = false) {
+async function finalizeAccountSetup(isGuest = false) {
   const nick = document.getElementById("acc-nickname").value.trim();
   state.nickname = nick ? nick.slice(0, 16) : "PrismPilot";
   state.countryCode = selectedCountryCodeTemp || "TM";
   const wasFirstTime = !state.profileSetupDone;
   state.profileSetupDone = true;
-  if (isGuest && !state.uid) state.uid = "guest_" + Date.now();
+    if (fbServices.ready && !fbServices.auth.currentUser) {
+    try {
+      const cred = await fbServices.mods.authMod.signInAnonymously(fbServices.auth);
+      state.uid = cred.user.uid;
+    } catch (e) { console.warn("Auth error:", e); }
+  } else if (!state.uid) {
+    state.uid = "guest_" + Date.now();
+  }
 
   saveProgressToCloud();
   closeModal("modal-account");
