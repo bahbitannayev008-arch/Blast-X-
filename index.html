@@ -1,0 +1,4162 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b16" />
+  <title>Blast X — Crystalline Tactical Block Puzzle</title>
+  <style>
+    :root {
+      --bg-0: #050814;
+      --bg-1: #0b1226;
+      --bg-2: #121c38;
+      --glass: rgba(16, 25, 50, 0.72);
+      --glass-strong: rgba(13, 20, 42, 0.9);
+      --glass-border: rgba(148, 197, 255, 0.18);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+      --text-main: #f2f7ff;
+      --text-dim: #92a6cc;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-glow: rgba(56, 189, 248, 0.45);
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --gold: #f59e0b;
+      --ad-height: 60px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Theme overrides (unlocked in Shop) */
+    body.theme-solar {
+      --bg-0: #120905;
+      --bg-1: #231109;
+      --bg-2: #361b0e;
+      --glass: rgba(42, 20, 12, 0.75);
+      --glass-border: rgba(251, 191, 36, 0.24);
+      --accent: #f59e0b;
+      --accent-2: #fb7185;
+      --accent-glow: rgba(245, 158, 11, 0.45);
+    }
+    body.theme-amethyst {
+      --bg-0: #0d0618;
+      --bg-1: #180c2e;
+      --bg-2: #261347;
+      --glass: rgba(29, 14, 54, 0.75);
+      --glass-border: rgba(192, 132, 252, 0.25);
+      --accent: #c084fc;
+      --accent-2: #38bdf8;
+      --accent-glow: rgba(192, 132, 252, 0.45);
+    }
+    body.theme-royal {
+      --bg-0: #090b12;
+      --bg-1: #121624;
+      --bg-2: #1c2236;
+      --glass: rgba(20, 23, 38, 0.82);
+      --glass-border: rgba(250, 204, 21, 0.34);
+      --accent: #facc15;
+      --accent-2: #38bdf8;
+      --accent-glow: rgba(250, 204, 21, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-0);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      touch-action: manipulation;
+    }
+
+    /* Ambient crystalline backdrop */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 46%),
+                  radial-gradient(circle at 82% 24%, rgba(129, 140, 248, 0.14), transparent 45%),
+                  radial-gradient(circle at 50% 90%, rgba(34, 211, 238, 0.1), transparent 50%),
+                  linear-gradient(160deg, var(--bg-0) 0%, var(--bg-1) 50%, var(--bg-2) 100%);
+      pointer-events: none;
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.35;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 260px; height: 260px; background: var(--accent); top: -70px; left: -60px; }
+    .orb-2 { width: 220px; height: 220px; background: var(--accent-2); bottom: 10%; right: -70px; animation-delay: -7s; }
+    body.battery-saver .ambient-orb { animation: none; opacity: 0.2; }
+    body.battery-saver * { backdrop-filter: none !important; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, 34px) scale(1.12); }
+    }
+
+    /* Main App Container */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 500px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(var(--ad-height) + env(safe-area-inset-bottom, 0px));
+      background: rgba(7, 11, 22, 0.35);
+      border-left: 1px solid rgba(255, 255, 255, 0.05);
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    body.vip-unlocked #app {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px 14px 16px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 197, 255, 0.25) transparent;
+    }
+    .view.active {
+      display: flex;
+    }
+    .view#view-game {
+      overflow: hidden;
+      justify-content: space-between;
+      padding: 8px 12px 10px;
+    }
+
+    /* Glass Cards & Buttons */
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-main);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, filter 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #04101f;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+    .btn-cyan {
+      background: linear-gradient(135deg, #22d3ee, #0284c7);
+      color: #031320;
+      border-color: rgba(165, 243, 252, 0.45);
+      box-shadow: 0 6px 20px rgba(34, 211, 238, 0.35);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #211400;
+      border-color: rgba(254, 240, 138, 0.5);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+    .btn-google {
+      background: #ffffff;
+      color: #1f2937;
+      border-color: #e5e7eb;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .btn-icon { width: 38px; height: 38px; padding: 0; border-radius: 12px; }
+
+    /* Brand Header */
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-gem {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px var(--accent-glow), inset 0 1px 2px rgba(255,255,255,0.65);
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-gem::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 9px;
+      transform: rotate(45deg) scale(0.72);
+    }
+    .brand-title {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #ffffff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+
+    /* Player Identity Card */
+    .profile-banner {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .profile-banner.crown-frame {
+      border: 1.5px solid #facc15;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.25), inset 0 0 18px rgba(250, 204, 21, 0.08);
+    }
+    .avatar-ring {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(56,189,248,0.28), rgba(129,140,248,0.28));
+      border: 1.5px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .avatar-ring.crown-tier {
+      border: 2px solid #facc15;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.3), rgba(245, 158, 11, 0.2));
+      animation: crownPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes crownPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(250, 204, 21, 0.45); }
+      50% { box-shadow: 0 0 22px rgba(250, 204, 21, 0.85); }
+    }
+    .profile-info { flex: 1; min-width: 0; }
+    .profile-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .profile-nick {
+      font-weight: 800;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 150px;
+    }
+    .league-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      border: 1px solid rgba(255,255,255,0.2);
+      white-space: nowrap;
+    }
+    .tier-rookie { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; border-color: rgba(148,163,184,0.35); }
+    .tier-bronze { background: rgba(217, 119, 6, 0.2); color: #fdba74; border-color: rgba(217,119,6,0.45); }
+    .tier-silver { background: rgba(203, 213, 225, 0.22); color: #f1f5f9; border-color: rgba(226,232,240,0.5); }
+    .tier-gold { background: rgba(250, 204, 21, 0.22); color: #fde047; border-color: rgba(250,204,21,0.55); }
+    .tier-diamond {
+      background: rgba(34, 211, 238, 0.22);
+      color: #a5f3fc;
+      border-color: rgba(34,211,238,0.65);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+    .tier-crown {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.35), rgba(245, 158, 11, 0.3));
+      color: #fef08a;
+      border-color: #facc15;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+      animation: crownPulse 2s ease-in-out infinite;
+    }
+
+    .career-pts-line {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .career-pts-val {
+      color: var(--accent);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mode Grid */
+    .modes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-card {
+      padding: 13px;
+      border-radius: 18px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+      text-align: left;
+      color: var(--text-main);
+    }
+    .mode-card:active { transform: scale(0.97); }
+    .mode-card.featured {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(30, 58, 138, 0.52));
+      border-color: rgba(103, 232, 249, 0.4);
+    }
+    .mode-card-tag {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      width: fit-content;
+    }
+    .mode-card-title { font-size: 15px; font-weight: 800; }
+    .mode-card-sub { font-size: 11px; color: var(--text-dim); line-height: 1.3; }
+
+    .quick-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .quick-btn {
+      padding: 10px 6px;
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .quick-btn span.ico { font-size: 18px; }
+
+    /* Game Screen HUD */
+    .game-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .score-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+    .hud-box {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 5px 10px;
+      text-align: center;
+      min-width: 78px;
+    }
+    .hud-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); }
+    .hud-value { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+    .sub-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 5px 0;
+      min-height: 28px;
+    }
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+    .pill-ice {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: rgba(103, 232, 249, 0.5);
+      color: #a5f3fc;
+    }
+    .pill-combo {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde047;
+    }
+    .pill-timer {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 8x8 Crystalline Board */
+    .board-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+      padding: 2px 0;
+    }
+    .board-frame {
+      position: relative;
+      width: min(92vw, 390px, 47dvh);
+      height: min(92vw, 390px, 47dvh);
+      padding: 7px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(16, 26, 54, 0.92), rgba(9, 14, 30, 0.96));
+      border: 1.5px solid rgba(125, 211, 252, 0.25);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.14);
+    }
+    .board-frame.shake {
+      animation: boardShake 0.28s cubic-bezier(.36,.07,.19,.97);
+    }
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 3px); }
+      50% { transform: translate(4px, -3px); }
+      75% { transform: translate(-2px, 2px); }
+    }
+    .grid-8x8 {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 4px;
+      position: relative;
+    }
+    .cell {
+      position: relative;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.045);
+      transition: transform 0.14s ease, filter 0.14s ease;
+      overflow: hidden;
+    }
+    .cell.ghost-valid {
+      background: rgba(56, 189, 248, 0.28);
+      border: 1.5px dashed rgba(125, 211, 252, 0.85);
+      box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .cell.ghost-clear-hint {
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.7), inset 0 0 10px rgba(250, 204, 21, 0.5) !important;
+      border-color: #fde047 !important;
+    }
+    .cell.hammer-target {
+      cursor: crosshair;
+      animation: hammerPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes hammerPulse {
+      0%, 100% { box-shadow: inset 0 0 0 2px rgba(251, 113, 133, 0.75); }
+      50% { box-shadow: inset 0 0 12px 2px rgba(251, 113, 133, 1); }
+    }
+
+    /* Crystalline Block Tiles */
+    .tile-gem {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45), inset 0 -3px 5px rgba(0, 0, 0, 0.38);
+      overflow: hidden;
+    }
+    .tile-gem::before {
+      content: "";
+      position: absolute;
+      inset: 22%;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    .tile-gem::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 42%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.34), transparent);
+      pointer-events: none;
+    }
+
+    /* Gem Colors (Default Cryo Prism + Skin Overrides) */
+    .gem-c0 { background: linear-gradient(135deg, #38bdf8, #0284c7); }
+    .gem-c1 { background: linear-gradient(135deg, #a78bfa, #6d28d9); }
+    .gem-c2 { background: linear-gradient(135deg, #34d399, #059669); }
+    .gem-c3 { background: linear-gradient(135deg, #fbbf24, #d97706); }
+    .gem-c4 { background: linear-gradient(135deg, #fb7185, #e11d48); }
+    .gem-c5 { background: linear-gradient(135deg, #22d3ee, #0891b2); }
+
+    body.skin-neon .gem-c0 { background: linear-gradient(135deg, #00f5d4, #00bbf9); }
+    body.skin-neon .gem-c1 { background: linear-gradient(135deg, #f15bb5, #9b5de5); }
+    body.skin-neon .gem-c2 { background: linear-gradient(135deg, #fee440, #f3722c); }
+    body.skin-neon .gem-c3 { background: linear-gradient(135deg, #8ac926, #1982c4); }
+    body.skin-neon .gem-c4 { background: linear-gradient(135deg, #ff006e, #8338ec); }
+    body.skin-neon .gem-c5 { background: linear-gradient(135deg, #3a86ff, #06d6a0); }
+
+    body.skin-royal .gem-c0 { background: linear-gradient(135deg, #fde047, #b45309); }
+    body.skin-royal .gem-c1 { background: linear-gradient(135deg, #60a5fa, #1e3a8a); }
+    body.skin-royal .gem-c2 { background: linear-gradient(135deg, #6ee7b7, #065f46); }
+    body.skin-royal .gem-c3 { background: linear-gradient(135deg, #f472b6, #831843); }
+    body.skin-royal .gem-c4 { background: linear-gradient(135deg, #c084fc, #4c1d95); }
+    body.skin-royal .gem-c5 { background: linear-gradient(135deg, #e2e8f0, #475569); }
+
+    /* Special Skill Blocks */
+    .gem-bomb {
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f97316 55%, #b91c1c) !important;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.8), inset 0 2px 4px #fff !important;
+    }
+    .gem-prism {
+      background: conic-gradient(from 0deg, #38bdf8, #c084fc, #fb7185, #fbbf24, #34d399, #38bdf8) !important;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.85), inset 0 2px 4px #fff !important;
+    }
+
+    /* Frozen Blocks (1-hit, 2-hit, 3-hit) */
+    .tile-ice {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 11px;
+      color: #ecfeff;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+      overflow: hidden;
+    }
+    .ice-hp-1 {
+      background: linear-gradient(135deg, rgba(165, 243, 252, 0.9), rgba(34, 211, 238, 0.78));
+      border: 1.5px solid #cffafe;
+      box-shadow: inset 0 2px 6px rgba(255,255,255,0.85), 0 0 10px rgba(34, 211, 238, 0.4);
+    }
+    .ice-hp-2 {
+      background: linear-gradient(135deg, rgba(103, 232, 249, 0.92), rgba(2, 132, 199, 0.92));
+      border: 2px solid #a5f3fc;
+      box-shadow: inset 0 0 8px rgba(255,255,255,0.7), 0 0 12px rgba(14, 165, 233, 0.45);
+    }
+    .ice-hp-3 {
+      background: linear-gradient(135deg, rgba(129, 140, 248, 0.95), rgba(30, 64, 175, 0.96));
+      border: 2px solid #c7d2fe;
+      box-shadow: inset 0 0 10px rgba(165, 243, 252, 0.8), 0 0 14px rgba(99, 102, 241, 0.55);
+    }
+    .ice-cracks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    /* Piece Tray */
+    .tray {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      height: 102px;
+      align-items: center;
+      padding: 6px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+    }
+    .tray-slot {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .tray-slot.rotate-target {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1.5px dashed var(--accent);
+      animation: hammerPulse 1s infinite;
+    }
+    .tray-slot.used { opacity: 0.18; pointer-events: none; }
+    .tray-slot.unplayable { opacity: 0.48; filter: grayscale(0.35); }
+    .piece-mini {
+      display: grid;
+      gap: 2px;
+      pointer-events: none;
+    }
+    .piece-mini-cell {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Floating Drag Layer */
+    #drag-ghost {
+      position: fixed;
+      z-index: 900;
+      pointer-events: none;
+      display: none;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.55));
+    }
+
+    /* FX Canvas & Floating Popups */
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .float-text {
+      position: absolute;
+      z-index: 20;
+      pointer-events: none;
+      font-weight: 900;
+      font-size: 16px;
+      color: #fff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8), 0 0 12px var(--accent);
+      animation: floatUp 0.9s cubic-bezier(.16,1,.3,1) forwards;
+      white-space: nowrap;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.75); }
+      20% { opacity: 1; transform: translate(-50%, -8px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+    }
+
+    /* Tactical Booster Toolbar (Directly above Ad Bar) */
+    .booster-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .booster-btn {
+      position: relative;
+      padding: 6px 4px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .booster-btn.active-tool {
+      border-color: var(--rose);
+      background: rgba(251, 113, 133, 0.2);
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.4);
+    }
+    .booster-badge {
+      position: absolute;
+      top: -5px;
+      right: 4px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #031320;
+      font-size: 10px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+    .booster-badge.empty { background: #f59e0b; color: #1f1200; }
+
+    /* Frozen Level Map */
+    .tier-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .tier-tab {
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.05);
+      color: var(--text-dim);
+      cursor: pointer;
+      text-align: center;
+    }
+    .tier-tab.active {
+      background: linear-gradient(135deg, rgba(34,211,238,0.28), rgba(56,189,248,0.28));
+      border-color: var(--cyan);
+      color: #ecfeff;
+    }
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      padding-bottom: 14px;
+    }
+    .stage-node {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 13px;
+      position: relative;
+    }
+    .stage-node.cleared {
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .stage-node.current {
+      border-color: #22d3ee;
+      background: linear-gradient(135deg, rgba(34,211,238,0.32), rgba(59,130,246,0.32));
+      box-shadow: 0 0 14px rgba(34,211,238,0.4);
+    }
+    .stage-node.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .stage-stars { font-size: 9px; letter-spacing: 1px; color: #facc15; }
+
+    /* Leaderboards */
+    .lb-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .lb-tab {
+      padding: 9px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.05);
+      color: var(--text-dim);
+      cursor: pointer;
+      text-align: center;
+    }
+    .lb-tab.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #031120;
+      border-color: transparent;
+    }
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 14px;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      font-size: 12px;
+    }
+    .lb-row.is-me {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+    .lb-rank {
+      width: 30px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+    .lb-rank.top1 { color: #fde047; font-size: 15px; }
+    .lb-rank.top2 { color: #e2e8f0; font-size: 14px; }
+    .lb-rank.top3 { color: #fdba74; font-size: 14px; }
+    .lb-flag { font-size: 18px; flex-shrink: 0; }
+    .lb-main { flex: 1; min-width: 0; }
+    .lb-name-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .lb-nick { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 135px; }
+    .lb-sub { font-size: 10px; color: var(--text-dim); }
+    .lb-pts { font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; text-align: right; }
+
+    /* Shop */
+    .shop-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 14px;
+    }
+    .shop-item {
+      padding: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .shop-info { flex: 1; min-width: 0; }
+    .shop-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .shop-desc { font-size: 11px; color: var(--text-dim); margin-top: 3px; line-height: 1.35; }
+    .shop-actions { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; flex-shrink: 0; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(3, 6, 15, 0.82);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 430px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 18px;
+      position: relative;
+      animation: modalIn 0.2s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-title { font-size: 18px; font-weight: 900; }
+
+    /* Form Controls */
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 10px 0 5px;
+    }
+    .input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(5, 10, 24, 0.78);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+
+    /* Searchable Country Picker */
+    .country-picker {
+      position: relative;
+    }
+    .country-dropdown {
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(6, 11, 26, 0.96);
+    }
+    .country-option {
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .country-option:hover, .country-option.selected {
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    /* Interactive 3-Step Tutorial Overlay */
+    #tutorial-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      pointer-events: none;
+      display: none;
+    }
+    #tutorial-overlay.active { display: block; }
+    .tutorial-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 440px;
+      padding: 12px 14px;
+      pointer-events: auto;
+      z-index: 960;
+      border: 1.5px solid var(--cyan);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    }
+    .tutorial-pointer {
+      position: fixed;
+      z-index: 955;
+      font-size: 32px;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+      animation: tutHand 1.4s ease-in-out infinite;
+    }
+    @keyframes tutHand {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+      50% { transform: translate(0, -56px) scale(0.92); opacity: 1; }
+      100% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+    }
+
+    /* Persistent Bottom Banner Ad (#persistent-banner-ad) */
+    #persistent-banner-ad {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 500px;
+      height: var(--ad-height);
+      z-index: 800;
+      background: rgba(6, 10, 20, 0.96);
+      border-top: 1px solid rgba(148, 197, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body.vip-unlocked #persistent-banner-ad {
+      display: none !important;
+    }
+    .ad-slot-320x50 {
+      width: 320px;
+      height: 50px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #0f172a, #1e293b, #0f172a);
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 1200;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(12, 20, 42, 0.95);
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+      transition: transform 0.25s cubic-bezier(.16,1,.3,1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Daily 7-day calendar */
+    .cal-7 {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .cal-day {
+      padding: 8px 2px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.04);
+    }
+    .cal-day.done {
+      background: rgba(52, 211, 153, 0.2);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+    .cal-day.today {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .text-dim { color: var(--text-dim); font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="ambient-bg">
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="app">
+  <!-- ==================== VIEW: HOME ==================== -->
+  <section id="view-home" class="view active">
+    <div class="brand-bar">
+      <div class="brand-logo">
+        <div class="brand-gem"></div>
+        <div>
+          <div class="brand-title">BLAST X</div>
+          <div class="brand-sub">Crystalline Tactical Arena</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-icon" id="btn-open-stats" title="Stats & Achievements">📊</button>
+        <button class="btn btn-icon" id="btn-open-settings" title="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Player Profile Header -->
+    <div class="glass-card profile-banner" id="home-profile-card">
+      <div class="avatar-ring" id="home-avatar">💎</div>
+      <div class="profile-info">
+        <div class="profile-name-row">
+          <span id="home-flag">🇹🇲</span>
+          <span class="profile-nick" id="home-nick">Player</span>
+          <span class="league-pill tier-rookie" id="home-badge">Rookie</span>
+        </div>
+        <div class="career-pts-line">
+          <span>Career Points:</span>
+          <span class="career-pts-val" id="home-career-pts">0</span>
+          <span id="home-vip-tag" style="display:none; font-size:10px; color:#fde047; font-weight:800;">★ VIP</span>
+        </div>
+      </div>
+      <button class="btn btn-sm" id="btn-edit-profile">Profile</button>
+    </div>
+
+    <!-- Game Modes Grid -->
+    <div class="modes-grid">
+      <button class="mode-card featured" id="btn-mode-frozen">
+        <div>
+          <span class="mode-card-tag" style="background:rgba(34,211,238,0.28); color:#a5f3fc;">1,000 STAGES CAMPAIGN</span>
+          <div class="mode-card-title" style="font-size:17px; margin-top:4px;">❄️ Frozen 1,000 Stages</div>
+          <div class="mode-card-sub" id="home-frozen-sub">Stage 1 • Thaw all icy crystal blocks</div>
+        </div>
+        <div style="font-size:28px;">🧊</div>
+      </button>
+
+      <button class="mode-card" id="btn-mode-endless">
+        <span class="mode-card-tag" style="color:#7dd3fc;">CLASSIC 8x8</span>
+        <div class="mode-card-title">💠 Endless Mode</div>
+        <div class="mode-card-sub" id="home-endless-best">Best: 0 • Skill Bombs</div>
+      </button>
+
+      <button class="mode-card" id="btn-mode-race">
+        <span class="mode-card-tag" style="color:#fda4af;">LIVE 05:00</span>
+        <div class="mode-card-title">⚡ 5-Min Online Race</div>
+        <div class="mode-card-sub">Global arena • Crown Winner</div>
+      </button>
+
+      <button class="mode-card" id="btn-mode-duel">
+        <span class="mode-card-tag" style="color:#c4b5fd;">PRIVATE 1v1</span>
+        <div class="mode-card-title">⚔️ 1v1 Friend Duel</div>
+        <div class="mode-card-sub">5-char room code #BX...</div>
+      </button>
+
+      <button class="mode-card" id="btn-mode-daily">
+        <span class="mode-card-tag" style="color:#6ee7b7;">DAILY SEED</span>
+        <div class="mode-card-title">📅 Daily Puzzle</div>
+        <div class="mode-card-sub">7-day streak calendar</div>
+      </button>
+
+      <button class="mode-card" id="btn-mode-zen" style="grid-column: 1 / -1; flex-direction:row; align-items:center; justify-content:space-between;">
+        <div>
+          <span class="mode-card-tag" style="color:#a7f3d0;">NO GAME OVER</span>
+          <div class="mode-card-title">🌊 Zen Flow Mode</div>
+          <div class="mode-card-sub">Bottom row auto-clears when full • Pure flow</div>
+        </div>
+        <div style="font-size:24px;">✨</div>
+      </button>
+    </div>
+
+    <!-- Quick Navigation -->
+    <div class="quick-nav">
+      <button class="quick-btn" id="btn-nav-lb">
+        <span class="ico">🏆</span><span>Rankings</span>
+      </button>
+      <button class="quick-btn" id="btn-nav-shop">
+        <span class="ico">🛒</span><span>Shop</span>
+      </button>
+      <button class="quick-btn" id="btn-nav-invite">
+        <span class="ico">🔗</span><span>Invite +500</span>
+      </button>
+      <button class="quick-btn" id="btn-nav-tutorial">
+        <span class="ico">🎯</span><span>Tutorial</span>
+      </button>
+    </div>
+
+    <!-- League Progression Overview -->
+    <div class="glass-card" style="padding:11px 13px;">
+      <div class="row-between">
+        <span style="font-size:12px; font-weight:800;">5-Tier League Progression</span>
+        <span class="text-dim" id="next-tier-label">Next: Bronze (100K)</span>
+      </div>
+      <div style="height:7px; border-radius:999px; background:rgba(255,255,255,0.08); margin-top:7px; overflow:hidden;">
+        <div id="tier-progress-fill" style="height:100%; width:0%; background:linear-gradient(90deg, var(--accent), #facc15); transition:width 0.4s ease;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: FROZEN 1,000 STAGES MAP ==================== -->
+  <section id="view-stages" class="view">
+    <div class="row-between" style="margin-bottom:8px;">
+      <button class="btn btn-sm" id="btn-stages-back">← Home</button>
+      <div style="font-weight:900; font-size:16px;">❄️ Frozen 1,000 Stages</div>
+      <button class="btn btn-sm btn-cyan" id="btn-jump-current">Current</button>
+    </div>
+
+    <div class="glass-card" style="padding:10px 12px; margin-bottom:8px;">
+      <div class="row-between">
+        <span style="font-size:12px; font-weight:700;">Unlocked: <b id="map-unlocked-lvl" style="color:var(--cyan);">1</b> / 1,000</span>
+        <span style="font-size:12px; font-weight:700;">⭐ <b id="map-total-stars" style="color:#fde047;">0</b> / 3,000</span>
+      </div>
+    </div>
+
+    <div class="tier-tabs" id="stage-tier-tabs">
+      <button class="tier-tab active" data-range="1-100">1–100<br><span style="font-size:9px;opacity:0.8">Very Easy</span></button>
+      <button class="tier-tab" data-range="101-300">101–300<br><span style="font-size:9px;opacity:0.8">Easy-Med</span></button>
+      <button class="tier-tab" data-range="301-600">301–600<br><span style="font-size:9px;opacity:0.8">Med-Hard</span></button>
+      <button class="tier-tab" data-range="601-1000">601–1000<br><span style="font-size:9px;opacity:0.8">Expert</span></button>
+    </div>
+
+    <div class="stages-grid" id="stages-grid"></div>
+  </section>
+
+  <!-- ==================== VIEW: GAMEPLAY ==================== -->
+  <section id="view-game" class="view">
+    <div>
+      <div class="game-top-bar">
+        <button class="btn btn-icon btn-sm" id="btn-game-exit" title="Leave Match">✕</button>
+        <div class="score-cluster">
+          <div class="hud-box">
+            <div class="hud-label" id="hud-mode-label">ENDLESS</div>
+            <div class="hud-value" id="hud-score">0</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-label" id="hud-right-label">BEST</div>
+            <div class="hud-value" id="hud-right-val">0</div>
+          </div>
+        </div>
+        <button class="btn btn-icon btn-sm" id="btn-game-sound" title="Sound">🔊</button>
+      </div>
+
+      <div class="sub-hud">
+        <div id="hud-left-pill" class="pill-status" style="display:none;"></div>
+        <div id="hud-center-pill" class="pill-status pill-combo" style="display:none;"></div>
+        <div id="hud-right-pill" class="pill-status pill-timer" style="display:none;"></div>
+      </div>
+    </div>
+
+    <div class="board-stage">
+      <div class="board-frame" id="board-frame">
+        <div class="grid-8x8" id="grid-8x8"></div>
+        <canvas id="fx-canvas"></canvas>
+      </div>
+    </div>
+
+    <div>
+      <div class="tray" id="piece-tray">
+        <div class="tray-slot" data-slot="0"></div>
+        <div class="tray-slot" data-slot="1"></div>
+        <div class="tray-slot" data-slot="2"></div>
+      </div>
+
+      <div class="booster-bar">
+        <button class="booster-btn" id="tool-undo">
+          <span class="booster-badge" id="badge-undo">2</span>
+          <span style="font-size:15px;">↩️</span>
+          <span>Undo</span>
+        </button>
+        <button class="booster-btn" id="tool-hammer">
+          <span class="booster-badge" id="badge-hammer">2</span>
+          <span style="font-size:15px;">🔨</span>
+          <span>Hammer</span>
+        </button>
+        <button class="booster-btn" id="tool-rotate">
+          <span class="booster-badge" id="badge-rotate">2</span>
+          <span style="font-size:15px;">🔄</span>
+          <span>Rotate</span>
+        </button>
+        <button class="booster-btn" id="tool-refresh">
+          <span class="booster-badge" id="badge-refresh">2</span>
+          <span style="font-size:15px;">🔀</span>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: 5-MIN ONLINE RACE / 1v1 DUEL LOBBY ==================== -->
+  <section id="view-lobby" class="view">
+    <div class="row-between" style="margin-bottom:10px;">
+      <button class="btn btn-sm" id="btn-lobby-back">← Home</button>
+      <div style="font-weight:900; font-size:16px;" id="lobby-title">⚡ 5-Min Online Race</div>
+      <span class="league-pill tier-diamond" id="lobby-conn-pill">LIVE</span>
+    </div>
+
+    <div id="lobby-1v1-box" class="glass-card" style="padding:14px; margin-bottom:12px; display:none;">
+      <div style="font-weight:800; font-size:14px; margin-bottom:6px;">Private 5-Minute 1v1 Room</div>
+      <div class="row-between" style="gap:8px;">
+        <div style="font-size:20px; font-weight:900; letter-spacing:0.12em; color:var(--cyan);" id="duel-room-code">#BX742</div>
+        <button class="btn btn-sm btn-cyan" id="btn-copy-duel-link">Copy Invite Link</button>
+      </div>
+      <div class="field-label" style="margin-top:12px;">Or Join Friend's 5-Char Room Code</div>
+      <div style="display:flex; gap:8px;">
+        <input class="input" id="input-join-code" placeholder="#BX742" maxlength="6" style="text-transform:uppercase;" />
+        <button class="btn btn-primary" id="btn-join-duel-code">Join</button>
+      </div>
+    </div>
+
+    <div class="glass-card" style="padding:14px; margin-bottom:12px;">
+      <div class="row-between" style="margin-bottom:8px;">
+        <span style="font-weight:800; font-size:14px;">Matched Arena Players</span>
+        <span class="text-dim" id="lobby-timer-note">05:00 Match</span>
+      </div>
+      <div id="lobby-players-list" style="display:flex; flex-direction:column; gap:7px;"></div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%; padding:14px;" id="btn-start-multiplayer">
+      Start 05:00 Match Now
+    </button>
+  </section>
+
+  <!-- ==================== VIEW: LEADERBOARDS ==================== -->
+  <section id="view-leaderboard" class="view">
+    <div class="row-between" style="margin-bottom:6px;">
+      <button class="btn btn-sm" id="btn-lb-back">← Home</button>
+      <div style="font-weight:900; font-size:16px;">🏆 Global Rankings</div>
+      <button class="btn btn-sm btn-cyan" id="btn-lb-invite">Invite +500</button>
+    </div>
+
+    <div class="glass-card" style="padding:10px 12px; margin-bottom:6px;">
+      <div class="row-between">
+        <span style="font-size:12px; font-weight:700;">Your Global Rank: <b id="lb-my-global-rank" style="color:var(--accent);">#-</b></span>
+        <span style="font-size:12px; font-weight:700;">Country Rank: <b id="lb-my-country-rank" style="color:var(--emerald);">#-</b></span>
+      </div>
+    </div>
+
+    <div class="lb-tabs">
+      <button class="lb-tab active" data-lbtab="global">Global Top 200</button>
+      <button class="lb-tab" data-lbtab="country">My Country 200</button>
+      <button class="lb-tab" data-lbtab="champions">Country #1s</button>
+    </div>
+
+    <div class="lb-list" id="lb-list"></div>
+  </section>
+
+  <!-- ==================== VIEW: PROTECTED ITEM SHOP ==================== -->
+  <section id="view-shop" class="view">
+    <div class="row-between" style="margin-bottom:10px;">
+      <button class="btn btn-sm" id="btn-shop-back">← Home</button>
+      <div style="font-weight:900; font-size:16px;">🛒 Crystalline Vault</div>
+      <div style="font-weight:900; color:var(--accent); font-size:13px;" id="shop-pts-bal">0 pts</div>
+    </div>
+
+    <div class="glass-card" style="padding:10px 12px; margin-bottom:10px; border-color:rgba(250,204,21,0.35);">
+      <div style="font-size:11px; color:var(--text-dim); line-height:1.4;">
+        Career Point items verify your live balance. Premium Vault items unlock only by completing <b>3 full Rewarded Video Ads (0/3)</b> or a verified payment transaction.
+      </div>
+    </div>
+
+    <div class="shop-grid" id="shop-list"></div>
+  </section>
+</div>
+
+<!-- ==================== PERSISTENT BOTTOM BANNER AD ==================== -->
+<div id="persistent-banner-ad">
+  <div class="ad-slot-320x50" id="ad-mount-320x50">
+    <div>
+      <span style="font-weight:800; color:#94a3b8;">AD</span>
+      <span style="margin-left:6px;">Blast X Tactical Banner • 320×50</span>
+    </div>
+    <button class="btn btn-sm" style="padding:3px 8px; font-size:10px;" id="btn-banner-vip">VIP Ad-Free</button>
+  </div>
+</div>
+
+<!-- Floating Drag Ghost -->
+<div id="drag-ghost"></div>
+
+<!-- ==================== INTERACTIVE 3-STEP TUTORIAL OVERLAY ==================== -->
+<div id="tutorial-overlay">
+  <div class="glass-card tutorial-banner">
+    <div class="row-between">
+      <span class="league-pill tier-diamond" id="tut-step-badge">STEP 1 / 3</span>
+      <button class="btn btn-sm" id="btn-tut-skip">Skip</button>
+    </div>
+    <div style="font-weight:900; font-size:15px; margin-top:6px;" id="tut-title">Drag a Crystal Block</div>
+    <div class="text-dim" style="margin-top:3px;" id="tut-desc">Drag the glowing crystal piece from the tray onto the highlighted grid cells.</div>
+  </div>
+  <div class="tutorial-pointer" id="tut-pointer">👆</div>
+</div>
+
+<!-- ==================== MODAL: PLAYER ACCOUNT (FIRST LAUNCH / PROFILE) ==================== -->
+<div class="modal-backdrop" id="modal-account">
+  <div class="glass-card modal-box">
+    <div class="modal-header">
+      <div class="modal-title">Player Account</div>
+      <button class="btn btn-icon btn-sm" id="btn-close-account" style="display:none;">✕</button>
+    </div>
+
+    <button class="btn btn-google" style="width:100%;" id="btn-google-signin">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.9 3.4 14.7 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.5H12z"/></svg>
+      <span id="google-btn-label">Sign in with Google</span>
+    </button>
+    <div class="text-dim" id="google-status-text" style="text-align:center; margin-top:6px; font-size:11px;">
+      Cloud Save syncs Career Points, Frozen Stages (1–1,000), League Badge & VIP status.
+    </div>
+
+    <label class="field-label">Nickname</label>
+    <input class="input" id="acc-nickname" maxlength="16" placeholder="Enter your player callsign" />
+
+    <label class="field-label">Country / Region (~195 Nations)</label>
+    <div class="country-picker">
+      <input class="input" id="acc-country-search" placeholder="Search country (e.g. Turkmenistan, Japan...)" />
+      <div style="margin-top:6px; font-size:12px; font-weight:700; color:var(--accent);" id="acc-selected-country">Selected: 🇹🇲 Turkmenistan</div>
+      <div class="country-dropdown" id="acc-country-list"></div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn" style="flex:1;" id="btn-continue-guest">Continue as Guest</button>
+      <button class="btn btn-primary" style="flex:1;" id="btn-save-account">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: DAILY PUZZLE CALENDAR ==================== -->
+<div class="modal-backdrop" id="modal-daily">
+  <div class="glass-card modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📅 Daily Puzzle</div>
+      <button class="btn btn-icon btn-sm" onclick="closeModal('modal-daily')">✕</button>
+    </div>
+    <div class="text-dim">Fixed daily seed puzzle shared worldwide. Clear 1,200+ points to stamp today's completion badge.</div>
+    <div class="cal-7" id="daily-cal-7"></div>
+    <button class="btn btn-primary" style="width:100%;" id="btn-play-daily-seed">Play Today's Puzzle</button>
+  </div>
+</div>
+
+<!-- ==================== MODAL: STATS & ACHIEVEMENTS ==================== -->
+<div class="modal-backdrop" id="modal-stats">
+  <div class="glass-card modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📊 Stats & Achievements</div>
+      <button class="btn btn-icon btn-sm" onclick="closeModal('modal-stats')">✕</button>
+    </div>
+    <div id="stats-summary" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;"></div>
+    <div style="font-weight:800; font-size:13px; margin-bottom:8px;">Skill Achievements</div>
+    <div id="achievements-list" style="display:flex; flex-direction:column; gap:7px;"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: SETTINGS ==================== -->
+<div class="modal-backdrop" id="modal-settings">
+  <div class="glass-card modal-box">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ Settings</div>
+      <button class="btn btn-icon btn-sm" onclick="closeModal('modal-settings')">✕</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="glass-card row-between" style="padding:11px 13px;">
+        <span style="font-weight:700; font-size:13px;">🔊 Musical Scale Audio</span>
+        <button class="btn btn-sm" id="set-sound-btn">ON</button>
+      </div>
+      <div class="glass-card row-between" style="padding:11px 13px;">
+        <span style="font-weight:700; font-size:13px;">📳 Haptic Vibration</span>
+        <button class="btn btn-sm" id="set-haptic-btn">ON</button>
+      </div>
+      <div class="glass-card row-between" style="padding:11px 13px;">
+        <span style="font-weight:700; font-size:13px;">⚡ Display Mode</span>
+        <button class="btn btn-sm" id="set-perf-btn">120FPS High</button>
+      </div>
+      <div class="glass-card" style="padding:11px 13px;">
+        <div class="row-between">
+          <div>
+            <div style="font-weight:700; font-size:13px;">Google Cloud Account</div>
+            <div class="text-dim" id="set-google-state" style="font-size:11px;">Guest Mode (Local Save)</div>
+          </div>
+          <button class="btn btn-sm btn-google" id="btn-link-google-settings">Link Google</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: MATCH RESULT / GAME OVER ==================== -->
+<div class="modal-backdrop" id="modal-result">
+  <div class="glass-card modal-box" style="text-align:center;">
+    <div style="font-size:38px;" id="res-icon">💎</div>
+    <div class="modal-title" id="res-title" style="margin-top:4px;">Match Complete</div>
+    <div class="text-dim" id="res-sub" style="margin-top:4px;"></div>
+
+    <div class="glass-card" style="padding:12px; margin:12px 0;">
+      <div class="row-between">
+        <span class="text-dim">Match Score</span>
+        <b id="res-score" style="font-size:18px; color:var(--accent);">0</b>
+      </div>
+      <div class="row-between mt-8">
+        <span class="text-dim">Career Points Earned</span>
+        <b id="res-earned" style="font-size:15px; color:var(--emerald);">+0</b>
+      </div>
+      <div id="res-stars-row" style="margin-top:8px; font-size:22px; display:none;">⭐⭐⭐</div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn btn-cyan" id="btn-second-chance" style="display:none;">
+        🎬 Second Chance (Clear 3×3 Center) — Watch Ad
+      </button>
+      <button class="btn btn-gold" id="btn-double-points">
+        🎬 Double Match Points (2× Score) — Watch Ad
+      </button>
+      <button class="btn btn-primary" id="btn-res-primary">Play Again</button>
+      <button class="btn" id="btn-res-home">Return to Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: MINIMUM 5-SECOND SECURE AD PLAYER ==================== -->
+<div class="modal-backdrop" id="modal-ad" style="z-index:1300;">
+  <div class="glass-card modal-box" style="text-align:center; border-color:var(--amber);">
+    <div class="row-between" style="margin-bottom:10px;">
+      <span class="league-pill tier-gold" id="ad-type-label">REWARDED VIDEO AD</span>
+      <span style="font-size:12px; font-weight:900; color:#fde047;" id="ad-countdown-text">5s</span>
+    </div>
+
+    <div style="height:170px; border-radius:14px; background:linear-gradient(135deg, #0f172a, #1e1b4b); border:1px solid rgba(255,255,255,0.14); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; position:relative; overflow:hidden;">
+      <div style="font-size:38px; margin-bottom:6px;">💠</div>
+      <div style="font-weight:900; font-size:16px;">Blast X Tactical Showcase</div>
+      <div class="text-dim" style="margin-top:4px;" id="ad-status-sub">Please wait for the full countdown to unlock reward...</div>
+      <div style="position:absolute; bottom:0; left:0; right:0; height:5px; background:rgba(255,255,255,0.1);">
+        <div id="ad-progress-bar" style="height:100%; width:0%; background:linear-gradient(90deg, #fbbf24, #38bdf8); transition:width 0.25s linear;"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-ad-close" style="width:100%; margin-top:12px;" disabled>
+      Wait 5s...
+    </button>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+ * FIREBASE SDK v10+ MODULAR SETUP PLACEHOLDERS (Auth, Firestore, Realtime DB)
+ * Replace firebaseConfig values with your real Firebase Project credentials.
+ * When placeholder keys are present, resilient local/cloud-bridge fallback runs.
+ * ============================================================================ */
+const firebaseConfig = {// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAmPMKKCrdQM34-hW7oDvD9ay-oUObmYN8",
+  authDomain: "blast-x-83ff7.firebaseapp.com",
+  projectId: "blast-x-83ff7",
+  storageBucket: "blast-x-83ff7.firebasestorage.app",
+  messagingSenderId: "1065586344305",
+  appId: "1:1065586344305:web:292f23e3f3da23879df6d0",
+  measurementId: "G-6TDQLY0LTP"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  authDomain: "your-blastx-app.firebaseapp.com",
+  databaseURL: "https://your-blastx-app-default-rtdb.firebaseio.com",
+  projectId: "your-blastx-app",
+  storageBucket: "your-blastx-app.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:0000000000000000"
+};
+
+let fbServices = { ready: false, auth: null, db: null, rtdb: null, mods: null };
+
+async function initFirebaseServices() {
+  if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("YOUR_")) {
+    return false;
+  }
+  try {
+    const [appMod, authMod, fsMod, rtdbMod] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js")
+    ]);
+    const app = appMod.initializeApp(firebaseConfig);
+    fbServices = {
+      ready: true,
+      auth: authMod.getAuth(app),
+      db: fsMod.getFirestore(app),
+      rtdb: rtdbMod.getDatabase(app),
+      mods: { authMod, fsMod, rtdbMod }
+    };
+    return true;
+  } catch (err) {
+    console.warn("Firebase modular initialization skipped:", err);
+    return false;
+  }
+}
+
+/* ============================================================================
+ * COMPLETE ~195 COUNTRIES LIST (Flags + Names, Neutral ISO Standard)
+ * ============================================================================ */
+const COUNTRIES = [
+  { code:"AF", flag:"🇦🇫", name:"Afghanistan" },
+  { code:"AL", flag:"🇦🇱", name:"Albania" },
+  { code:"DZ", flag:"🇩🇿", name:"Algeria" },
+  { code:"AD", flag:"🇦🇩", name:"Andorra" },
+  { code:"AO", flag:"🇦🇴", name:"Angola" },
+  { code:"AG", flag:"🇦🇬", name:"Antigua and Barbuda" },
+  { code:"AR", flag:"🇦🇷", name:"Argentina" },
+  { code:"AM", flag:"🇦🇲", name:"Armenia" },
+  { code:"AU", flag:"🇦🇺", name:"Australia" },
+  { code:"AT", flag:"🇦🇹", name:"Austria" },
+  { code:"AZ", flag:"🇦🇿", name:"Azerbaijan" },
+  { code:"BS", flag:"🇧🇸", name:"Bahamas" },
+  { code:"BH", flag:"🇧🇭", name:"Bahrain" },
+  { code:"BD", flag:"🇧🇩", name:"Bangladesh" },
+  { code:"BB", flag:"🇧🇧", name:"Barbados" },
+  { code:"BY", flag:"🇧🇾", name:"Belarus" },
+  { code:"BE", flag:"🇧🇪", name:"Belgium" },
+  { code:"BZ", flag:"🇧🇿", name:"Belize" },
+  { code:"BJ", flag:"🇧🇯", name:"Benin" },
+  { code:"BT", flag:"🇧🇹", name:"Bhutan" },
+  { code:"BO", flag:"🇧🇴", name:"Bolivia" },
+  { code:"BA", flag:"🇧🇦", name:"Bosnia and Herzegovina" },
+  { code:"BW", flag:"🇧🇼", name:"Botswana" },
+  { code:"BR", flag:"🇧🇷", name:"Brazil" },
+  { code:"BN", flag:"🇧🇳", name:"Brunei" },
+  { code:"BG", flag:"🇧🇬", name:"Bulgaria" },
+  { code:"BF", flag:"🇧🇫", name:"Burkina Faso" },
+  { code:"BI", flag:"🇧🇮", name:"Burundi" },
+  { code:"CV", flag:"🇨🇻", name:"Cabo Verde" },
+  { code:"KH", flag:"🇰🇭", name:"Cambodia" },
+  { code:"CM", flag:"🇨🇲", name:"Cameroon" },
+  { code:"CA", flag:"🇨🇦", name:"Canada" },
+  { code:"CF", flag:"🇨🇫", name:"Central African Republic" },
+  { code:"TD", flag:"🇹🇩", name:"Chad" },
+  { code:"CL", flag:"🇨🇱", name:"Chile" },
+  { code:"CN", flag:"🇨🇳", name:"China" },
+  { code:"CO", flag:"🇨🇴", name:"Colombia" },
+  { code:"KM", flag:"🇰🇲", name:"Comoros" },
+  { code:"CG", flag:"🇨🇬", name:"Congo" },
+  { code:"CD", flag:"🇨🇩", name:"Congo (DRC)" },
+  { code:"CR", flag:"🇨🇷", name:"Costa Rica" },
+  { code:"CI", flag:"🇨🇮", name:"Cote d'Ivoire" },
+  { code:"HR", flag:"🇭🇷", name:"Croatia" },
+  { code:"CU", flag:"🇨🇺", name:"Cuba" },
+  { code:"CY", flag:"🇨🇾", name:"Cyprus" },
+  { code:"CZ", flag:"🇨🇿", name:"Czechia" },
+  { code:"DK", flag:"🇩🇰", name:"Denmark" },
+  { code:"DJ", flag:"🇩🇯", name:"Djibouti" },
+  { code:"DM", flag:"🇩🇲", name:"Dominica" },
+  { code:"DO", flag:"🇩🇴", name:"Dominican Republic" },
+  { code:"EC", flag:"🇪🇨", name:"Ecuador" },
+  { code:"EG", flag:"🇪🇬", name:"Egypt" },
+  { code:"SV", flag:"🇸🇻", name:"El Salvador" },
+  { code:"GQ", flag:"🇬🇶", name:"Equatorial Guinea" },
+  { code:"ER", flag:"🇪🇷", name:"Eritrea" },
+  { code:"EE", flag:"🇪🇪", name:"Estonia" },
+  { code:"SZ", flag:"🇸🇿", name:"Eswatini" },
+  { code:"ET", flag:"🇪🇹", name:"Ethiopia" },
+  { code:"FJ", flag:"🇫🇯", name:"Fiji" },
+  { code:"FI", flag:"🇫🇮", name:"Finland" },
+  { code:"FR", flag:"🇫🇷", name:"France" },
+  { code:"GA", flag:"🇬🇦", name:"Gabon" },
+  { code:"GM", flag:"🇬🇲", name:"Gambia" },
+  { code:"GE", flag:"🇬🇪", name:"Georgia" },
+  { code:"DE", flag:"🇩🇪", name:"Germany" },
+  { code:"GH", flag:"🇬🇭", name:"Ghana" },
+  { code:"GR", flag:"🇬🇷", name:"Greece" },
+  { code:"GD", flag:"🇬🇩", name:"Grenada" },
+  { code:"GT", flag:"🇬🇹", name:"Guatemala" },
+  { code:"GN", flag:"🇬🇳", name:"Guinea" },
+  { code:"GW", flag:"🇬🇼", name:"Guinea-Bissau" },
+  { code:"GY", flag:"🇬🇾", name:"Guyana" },
+  { code:"HT", flag:"🇭🇹", name:"Haiti" },
+  { code:"HN", flag:"🇭🇳", name:"Honduras" },
+  { code:"HU", flag:"🇭🇺", name:"Hungary" },
+  { code:"IS", flag:"🇮🇸", name:"Iceland" },
+  { code:"IN", flag:"🇮🇳", name:"India" },
+  { code:"ID", flag:"🇮🇩", name:"Indonesia" },
+  { code:"IR", flag:"🇮🇷", name:"Iran" },
+  { code:"IQ", flag:"🇮🇶", name:"Iraq" },
+  { code:"IE", flag:"🇮🇪", name:"Ireland" },
+  { code:"IL", flag:"🇮🇱", name:"Israel" },
+  { code:"IT", flag:"🇮🇹", name:"Italy" },
+  { code:"JM", flag:"🇯🇲", name:"Jamaica" },
+  { code:"JP", flag:"🇯🇵", name:"Japan" },
+  { code:"JO", flag:"🇯🇴", name:"Jordan" },
+  { code:"KZ", flag:"🇰🇿", name:"Kazakhstan" },
+  { code:"KE", flag:"🇰🇪", name:"Kenya" },
+  { code:"KI", flag:"🇰🇮", name:"Kiribati" },
+  { code:"KP", flag:"🇰🇵", name:"North Korea" },
+  { code:"KR", flag:"🇰🇷", name:"South Korea" },
+  { code:"KW", flag:"🇰🇼", name:"Kuwait" },
+  { code:"KG", flag:"🇰🇬", name:"Kyrgyzstan" },
+  { code:"LA", flag:"🇱🇦", name:"Laos" },
+  { code:"LV", flag:"🇱🇻", name:"Latvia" },
+  { code:"LB", flag:"🇱🇧", name:"Lebanon" },
+  { code:"LS", flag:"🇱🇸", name:"Lesotho" },
+  { code:"LR", flag:"🇱🇷", name:"Liberia" },
+  { code:"LY", flag:"🇱🇾", name:"Libya" },
+  { code:"LI", flag:"🇱🇮", name:"Liechtenstein" },
+  { code:"LT", flag:"🇱🇹", name:"Lithuania" },
+  { code:"LU", flag:"🇱🇺", name:"Luxembourg" },
+  { code:"MG", flag:"🇲🇬", name:"Madagascar" },
+  { code:"MW", flag:"🇲🇼", name:"Malawi" },
+  { code:"MY", flag:"🇲🇾", name:"Malaysia" },
+  { code:"MV", flag:"🇲🇻", name:"Maldives" },
+  { code:"ML", flag:"🇲🇱", name:"Mali" },
+  { code:"MT", flag:"🇲🇹", name:"Malta" },
+  { code:"MH", flag:"🇲🇭", name:"Marshall Islands" },
+  { code:"MR", flag:"🇲🇷", name:"Mauritania" },
+  { code:"MU", flag:"🇲🇺", name:"Mauritius" },
+  { code:"MX", flag:"🇲🇽", name:"Mexico" },
+  { code:"FM", flag:"🇫🇲", name:"Micronesia" },
+  { code:"MD", flag:"🇲🇩", name:"Moldova" },
+  { code:"MC", flag:"🇲🇨", name:"Monaco" },
+  { code:"MN", flag:"🇲🇳", name:"Mongolia" },
+  { code:"ME", flag:"🇲🇪", name:"Montenegro" },
+  { code:"MA", flag:"🇲🇦", name:"Morocco" },
+  { code:"MZ", flag:"🇲🇿", name:"Mozambique" },
+  { code:"MM", flag:"🇲🇲", name:"Myanmar" },
+  { code:"NA", flag:"🇳🇦", name:"Namibia" },
+  { code:"NR", flag:"🇳🇷", name:"Nauru" },
+  { code:"NP", flag:"🇳🇵", name:"Nepal" },
+  { code:"NL", flag:"🇳🇱", name:"Netherlands" },
+  { code:"NZ", flag:"🇳🇿", name:"New Zealand" },
+  { code:"NI", flag:"🇳🇮", name:"Nicaragua" },
+  { code:"NE", flag:"🇳🇪", name:"Niger" },
+  { code:"NG", flag:"🇳🇬", name:"Nigeria" },
+  { code:"MK", flag:"🇲🇰", name:"North Macedonia" },
+  { code:"NO", flag:"🇳🇴", name:"Norway" },
+  { code:"OM", flag:"🇴🇲", name:"Oman" },
+  { code:"PK", flag:"🇵🇰", name:"Pakistan" },
+  { code:"PW", flag:"🇵🇼", name:"Palau" },
+  { code:"PS", flag:"🇵🇸", name:"Palestine" },
+  { code:"PA", flag:"🇵🇦", name:"Panama" },
+  { code:"PG", flag:"🇵🇬", name:"Papua New Guinea" },
+  { code:"PY", flag:"🇵🇾", name:"Paraguay" },
+  { code:"PE", flag:"🇵🇪", name:"Peru" },
+  { code:"PH", flag:"🇵🇭", name:"Philippines" },
+  { code:"PL", flag:"🇵🇱", name:"Poland" },
+  { code:"PT", flag:"🇵🇹", name:"Portugal" },
+  { code:"QA", flag:"🇶🇦", name:"Qatar" },
+  { code:"RO", flag:"🇷🇴", name:"Romania" },
+  { code:"RU", flag:"🇷🇺", name:"Russia" },
+  { code:"RW", flag:"🇷🇼", name:"Rwanda" },
+  { code:"KN", flag:"🇰🇳", name:"Saint Kitts and Nevis" },
+  { code:"LC", flag:"🇱🇨", name:"Saint Lucia" },
+  { code:"VC", flag:"🇻🇨", name:"Saint Vincent and the Grenadines" },
+  { code:"WS", flag:"🇼🇸", name:"Samoa" },
+  { code:"SM", flag:"🇸🇲", name:"San Marino" },
+  { code:"ST", flag:"🇸🇹", name:"Sao Tome and Principe" },
+  { code:"SA", flag:"🇸🇦", name:"Saudi Arabia" },
+  { code:"SN", flag:"🇸🇳", name:"Senegal" },
+  { code:"RS", flag:"🇷🇸", name:"Serbia" },
+  { code:"SC", flag:"🇸🇨", name:"Seychelles" },
+  { code:"SL", flag:"🇸🇱", name:"Sierra Leone" },
+  { code:"SG", flag:"🇸🇬", name:"Singapore" },
+  { code:"SK", flag:"🇸🇰", name:"Slovakia" },
+  { code:"SI", flag:"🇸🇮", name:"Slovenia" },
+  { code:"SB", flag:"🇸🇧", name:"Solomon Islands" },
+  { code:"SO", flag:"🇸🇴", name:"Somalia" },
+  { code:"ZA", flag:"🇿🇦", name:"South Africa" },
+  { code:"SS", flag:"🇸🇸", name:"South Sudan" },
+  { code:"ES", flag:"🇪🇸", name:"Spain" },
+  { code:"LK", flag:"🇱🇰", name:"Sri Lanka" },
+  { code:"SD", flag:"🇸🇩", name:"Sudan" },
+  { code:"SR", flag:"🇸🇷", name:"Suriname" },
+  { code:"SE", flag:"🇸🇪", name:"Sweden" },
+  { code:"CH", flag:"🇨🇭", name:"Switzerland" },
+  { code:"SY", flag:"🇸🇾", name:"Syria" },
+  { code:"TW", flag:"🇹🇼", name:"Taiwan" },
+  { code:"TJ", flag:"🇹🇯", name:"Tajikistan" },
+  { code:"TZ", flag:"🇹🇿", name:"Tanzania" },
+  { code:"TH", flag:"🇹🇭", name:"Thailand" },
+  { code:"TL", flag:"🇹🇱", name:"Timor-Leste" },
+  { code:"TG", flag:"🇹🇬", name:"Togo" },
+  { code:"TO", flag:"🇹🇴", name:"Tonga" },
+  { code:"TT", flag:"🇹🇹", name:"Trinidad and Tobago" },
+  { code:"TN", flag:"🇹🇳", name:"Tunisia" },
+  { code:"TR", flag:"🇹🇷", name:"Turkey" },
+  { code:"TM", flag:"🇹🇲", name:"Turkmenistan" },
+  { code:"TV", flag:"🇹🇻", name:"Tuvalu" },
+  { code:"UG", flag:"🇺🇬", name:"Uganda" },
+  { code:"UA", flag:"🇺🇦", name:"Ukraine" },
+  { code:"AE", flag:"🇦🇪", name:"United Arab Emirates" },
+  { code:"GB", flag:"🇬🇧", name:"United Kingdom" },
+  { code:"US", flag:"🇺🇸", name:"United States" },
+  { code:"UY", flag:"🇺🇾", name:"Uruguay" },
+  { code:"UZ", flag:"🇺🇿", name:"Uzbekistan" },
+  { code:"VU", flag:"🇻🇺", name:"Vanuatu" },
+  { code:"VA", flag:"🇻🇦", name:"Vatican City" },
+  { code:"VE", flag:"🇻🇪", name:"Venezuela" },
+  { code:"VN", flag:"🇻🇳", name:"Vietnam" },
+  { code:"YE", flag:"🇾🇪", name:"Yemen" },
+  { code:"ZM", flag:"🇿🇲", name:"Zambia" },
+  { code:"ZW", flag:"🇿🇼", name:"Zimbabwe" }
+];
+
+/* ============================================================================
+ * PLAYER STATE, CLOUD SAVE & 5-TIER LEAGUE PROGRESSION
+ * ============================================================================ */
+const STORAGE_KEY = "blastx_save_v1";
+
+const DEFAULT_SAVE = {
+  profileSetupDone: false,
+  tutorialDone: false,
+  uid: null,
+  isGoogleLinked: false,
+  nickname: "PrismPilot",
+  countryCode: "TM",
+  careerPoints: 0,
+  bestEndless: 0,
+  frozenUnlocked: 1,
+  frozenStars: {}, // { "1": 3, "2": 2 ... }
+  boosters: { undo: 2, hammer: 2, rotate: 2, refresh: 2 },
+  vipUnlocked: false,
+  unlockedSkins: ["default"],
+  activeSkin: "default",
+  unlockedThemes: ["default"],
+  activeTheme: "default",
+  adProgress: {}, // { "vip": 0, "skin_neon": 0 ... }
+  dailyCompletions: [], // ["2026-12-24", ...]
+  gamesCompleted: 0,
+  stats: {
+    linesCleared: 0,
+    maxCombo: 0,
+    iceBroken: 0,
+    boardClears: 0,
+    racesWon: 0,
+    duelsWon: 0
+  },
+  settings: {
+    sound: true,
+    haptic: true,
+    batterySaver: false
+  },
+  referralClaimedFrom: null
+};
+
+let state = loadLocalSave();
+
+function loadLocalSave() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_SAVE);
+    const parsed = JSON.parse(raw);
+    return {
+      ...structuredClone(DEFAULT_SAVE),
+      ...parsed,
+      boosters: { ...DEFAULT_SAVE.boosters, ...(parsed.boosters || {}) },
+      stats: { ...DEFAULT_SAVE.stats, ...(parsed.stats || {}) },
+      settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) }
+    };
+  } catch {
+    return structuredClone(DEFAULT_SAVE);
+  }
+}
+
+function saveLocal() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+async function saveProgressToCloud() {
+  saveLocal();
+  if (state.uid && fbServices.ready) {
+    try {
+      const { doc, setDoc } = fbServices.mods.fsMod;
+      await setDoc(doc(fbServices.db, "players", state.uid), {
+        ...state,
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (e) {
+      console.warn("Cloud save deferred:", e);
+    }
+  } else if (state.uid) {
+    // Cloud-bridge fallback mirror keyed by Google UID
+    try { localStorage.setItem("blastx_cloud_" + state.uid, JSON.stringify(state)); } catch {}
+  }
+  syncScoreToGlobalLeaderboards();
+}
+
+async function loadProgressFromCloud(uid) {
+  if (!uid) return false;
+  if (fbServices.ready) {
+    try {
+      const { doc, getDoc } = fbServices.mods.fsMod;
+      const snap = await getDoc(doc(fbServices.db, "players", uid));
+      if (snap.exists()) {
+        const cloud = snap.data();
+        state = {
+          ...structuredClone(DEFAULT_SAVE),
+          ...cloud,
+          careerPoints: Math.max(state.careerPoints, cloud.careerPoints || 0),
+          frozenUnlocked: Math.max(state.frozenUnlocked, cloud.frozenUnlocked || 1),
+          vipUnlocked: Boolean(state.vipUnlocked || cloud.vipUnlocked)
+        };
+        saveLocal();
+        return true;
+      }
+    } catch (e) {
+      console.warn("Cloud restore error:", e);
+    }
+  } else {
+    try {
+      const raw = localStorage.getItem("blastx_cloud_" + uid);
+      if (raw) {
+        const cloud = JSON.parse(raw);
+        state = {
+          ...structuredClone(DEFAULT_SAVE),
+          ...cloud,
+          careerPoints: Math.max(state.careerPoints, cloud.careerPoints || 0),
+          frozenUnlocked: Math.max(state.frozenUnlocked, cloud.frozenUnlocked || 1)
+        };
+        saveLocal();
+        return true;
+      }
+    } catch {}
+  }
+  return false;
+}
+
+async function signInWithGoogle() {
+  if (fbServices.ready) {
+    const { GoogleAuthProvider, signInWithPopup, linkWithPopup } = fbServices.mods.authMod;
+    const provider = new GoogleAuthProvider();
+    try {
+      const res = fbServices.auth.currentUser
+        ? await linkWithPopup(fbServices.auth.currentUser, provider)
+        : await signInWithPopup(fbServices.auth, provider);
+      state.uid = res.user.uid;
+      state.isGoogleLinked = true;
+      if (!state.profileSetupDone && res.user.displayName) {
+        state.nickname = res.user.displayName.slice(0, 16);
+      }
+      await loadProgressFromCloud(state.uid);
+      await saveProgressToCloud();
+      showToast("Google Account linked & synced");
+      return true;
+    } catch (err) {
+      showToast("Google Sign-In failed: " + (err.message || "Cancelled"));
+      return false;
+    }
+  } else {
+    // Deterministic local Google UID simulation when Firebase keys are placeholders
+    const cleanNick = (document.getElementById("acc-nickname").value.trim() || state.nickname || "Player").replace(/[^a-zA-Z0-9]/g, "");
+    state.uid = "google_" + (cleanNick || "user").toLowerCase();
+    state.isGoogleLinked = true;
+    await loadProgressFromCloud(state.uid);
+    await saveProgressToCloud();
+    showToast("Google Account linked (Cloud Bridge active)");
+    return true;
+  }
+}
+
+function getLeagueTier(points) {
+  if (points >= 1_000_000_000) return { name: "Crown", badge: "👑 Crown", cls: "tier-crown", next: null, prev: 1_000_000_000, isCrown: true };
+  if (points >= 100_000_000) return { name: "Diamond", badge: "💎 Diamond", cls: "tier-diamond", next: 1_000_000_000, prev: 100_000_000, nextName: "Crown (1B)" };
+  if (points >= 10_000_000) return { name: "Gold", badge: "🥇 Gold", cls: "tier-gold", next: 100_000_000, prev: 10_000_000, nextName: "Diamond (100M)" };
+  if (points >= 1_000_000) return { name: "Silver", badge: "🥈 Silver", cls: "tier-silver", next: 10_000_000, prev: 1_000_000, nextName: "Gold (10M)" };
+  if (points >= 100_000) return { name: "Bronze", badge: "🥉 Bronze", cls: "tier-bronze", next: 1_000_000, prev: 100_000, nextName: "Silver (1M)" };
+  return { name: "Rookie", badge: "Rookie", cls: "tier-rookie", next: 100_000, prev: 0, nextName: "Bronze (100K)" };
+}
+
+function formatNum(n) {
+  return Math.floor(n).toLocaleString("en-US");
+}
+
+function getCountry(code) {
+  return COUNTRIES.find(c => c.code === code) || COUNTRIES.find(c => c.code === "TM") || COUNTRIES[0];
+}
+
+/* ============================================================================
+ * WEB AUDIO API: MUSICAL SCALE CHIMES (DO-RE-MI-FA-SOL-LA-TI-DO) + SFX
+ * ============================================================================ */
+let audioCtx = null;
+const SCALE_FREQS = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25];
+
+function playTone(freq, dur = 0.14, type = "triangle", vol = 0.12) {
+  if (!state.settings.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+function playScaleChime(comboStep) {
+  const idx = Math.min(SCALE_FREQS.length - 1, Math.max(0, comboStep));
+  playTone(SCALE_FREQS[idx], 0.24, "sine", 0.16);
+  setTimeout(() => playTone(SCALE_FREQS[idx] * 1.5, 0.18, "triangle", 0.08), 45);
+}
+
+function triggerHaptic(ms = 12) {
+  if (state.settings.haptic && navigator.vibrate) {
+    try { navigator.vibrate(ms); } catch {}
+  }
+}
+
+/* ============================================================================
+ * DETERMINISTIC FROZEN 1,000 STAGES GENERATOR
+ * ============================================================================ */
+function seededRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function generateFrozenStage(levelNumber) {
+  const lvl = Math.max(1, Math.min(1000, levelNumber));
+  const rng = seededRng(lvl * 7919 + 4242);
+  const grid = Array.from({ length: 8 }, () => Array(8).fill(null));
+
+  let count = 3;
+  let hp2Chance = 0;
+  let hp3Chance = 0;
+  let tierName = "Very Easy";
+
+  if (lvl <= 100) {
+    tierName = "Very Easy";
+    count = 2 + Math.floor(((lvl - 1) / 99) * 4.99); // 2 to 6
+  } else if (lvl <= 300) {
+    tierName = "Easy-Medium";
+    count = 6 + Math.floor(((lvl - 101) / 199) * 8.99); // 6 to 14
+    hp2Chance = 0.25 + ((lvl - 101) / 200) * 0.35;
+  } else if (lvl <= 600) {
+    tierName = "Medium-Hard";
+    count = 12 + Math.floor(((lvl - 301) / 299) * 10.99); // 12 to 22
+    hp2Chance = 0.55;
+  } else {
+    tierName = "Expert";
+    count = 18 + Math.floor(((lvl - 601) / 399) * 14.99); // 18 to 32
+    hp2Chance = 0.45;
+    hp3Chance = 0.25 + ((lvl - 601) / 400) * 0.25;
+  }
+
+  // Deterministic geometric pattern + controlled placement
+  const coords = [];
+  if (lvl <= 100) {
+    // Easy accessible positions near center/rows
+    for (let r = 2; r <= 5; r++) for (let c = 1; c <= 6; c++) coords.push([r, c]);
+  } else if (lvl <= 600 && lvl % 2 === 0) {
+    // Symmetric geometric diamond/cross seeds
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 4; c++) {
+        coords.push([r, c]);
+      }
+    }
+  } else {
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) coords.push([r, c]);
+  }
+
+  // Shuffle deterministically
+  for (let i = coords.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [coords[i], coords[j]] = [coords[j], coords[i]];
+  }
+
+  let placed = 0;
+  for (const [r, c] of coords) {
+    if (placed >= count) break;
+    if (grid[r][c]) continue;
+    const roll = rng();
+    let hp = 1;
+    if (roll < hp3Chance) hp = 3;
+    else if (roll < hp3Chance + hp2Chance) hp = 2;
+
+    grid[r][c] = { type: "ice", hp, maxHp: hp };
+    placed++;
+
+    // Mirror geometrically in mid-high tiers if room remains
+    if (lvl > 300 && lvl % 2 === 0 && placed < count && c < 4) {
+      const mc = 7 - c;
+      if (!grid[r][mc]) {
+        grid[r][mc] = { type: "ice", hp, maxHp: hp };
+        placed++;
+      }
+    }
+  }
+
+  // Guarantee at least 1 ice block on every single level 1-1000
+  if (placed === 0) {
+    grid[3][3] = { type: "ice", hp: 1, maxHp: 1 };
+    grid[3][4] = { type: "ice", hp: 1, maxHp: 1 };
+  }
+
+  // Also sprinkle a few starter normal gems in higher tiers? Keep purely frozen blocks for clarity + room to maneuver!
+  return { level: lvl, tierName, grid, totalIce: countFrozenBlocks(grid) };
+}
+
+function countFrozenBlocks(grid) {
+  let n = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (grid[r][c] && grid[r][c].type === "ice") n++;
+  }
+  return n;
+}
+
+/* ============================================================================
+ * POLYOMINO PIECES & SPECIAL SKILL BLOCKS
+ * ============================================================================ */
+const BASE_SHAPES = [
+  { cells: [[0,0]], weight: 5 }, // 1x1
+  { cells: [[0,0],[0,1]], weight: 8 },
+  { cells: [[0,0],[1,0]], weight: 8 },
+  { cells: [[0,0],[0,1],[0,2]], weight: 9 },
+  { cells: [[0,0],[1,0],[2,0]], weight: 9 },
+  { cells: [[0,0],[0,1],[0,2],[0,3]], weight: 6 },
+  { cells: [[0,0],[1,0],[2,0],[3,0]], weight: 6 },
+  { cells: [[0,0],[0,1],[0,2],[0,3],[0,4]], weight: 3 },
+  { cells: [[0,0],[1,0],[2,0],[3,0],[4,0]], weight: 3 },
+  { cells: [[0,0],[0,1],[1,0],[1,1]], weight: 9 }, // 2x2
+  { cells: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]], weight: 3 }, // 3x3
+  { cells: [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]], weight: 4 }, // 3x2
+  { cells: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], weight: 4 }, // 2x3
+  { cells: [[0,0],[1,0],[1,1]], weight: 7 }, // small L
+  { cells: [[0,0],[0,1],[1,0]], weight: 7 },
+  { cells: [[0,0],[0,1],[1,1]], weight: 7 },
+  { cells: [[0,1],[1,0],[1,1]], weight: 7 },
+  { cells: [[0,0],[1,0],[2,0],[2,1],[2,2]], weight: 3 }, // big L
+  { cells: [[0,0],[0,1],[0,2],[1,0],[2,0]], weight: 3 },
+  { cells: [[0,0],[0,1],[0,2],[1,1]], weight: 5 }, // T
+  { cells: [[0,1],[1,0],[1,1],[1,2]], weight: 5 },
+  { cells: [[0,0],[0,1],[1,1],[1,2]], weight: 4 }, // Z
+  { cells: [[0,1],[0,2],[1,0],[1,1]], weight: 4 }  // S
+];
+
+function rotateShape90(cells) {
+  const rotated = cells.map(([r, c]) => [c, -r]);
+  const minR = Math.min(...rotated.map(x => x[0]));
+  const minC = Math.min(...rotated.map(x => x[1]));
+  return rotated.map(([r, c]) => [r - minR, c - minC]);
+}
+
+function makePiece(cells, colorIdx, special = null) {
+  const rows = Math.max(...cells.map(x => x[0])) + 1;
+  const cols = Math.max(...cells.map(x => x[1])) + 1;
+  return { cells, rows, cols, colorIdx, special };
+}
+
+/* ============================================================================
+ * GAME ENGINE STATE & CORE LOGIC
+ * ============================================================================ */
+let game = {
+  active: false,
+  mode: "endless", // endless | frozen | race | duel | daily | zen
+  stageLevel: 1,
+  grid: [],
+  tray: [null, null, null],
+  score: 0,
+  moves: 0,
+  combo: 0,
+  streak: 0,
+  nextSkillThreshold: 1500,
+  nextRechargeThreshold: 1000,
+  pendingSkillQueue: [], // "bomb" | "prism"
+  rng: Math.random,
+  undoSnapshot: null,
+  activeTool: null, // "hammer" | "rotate" | null
+  secondChanceUsed: false,
+  doubleRewardUsed: false,
+  timerSec: 300,
+  timerHandle: null,
+  opponents: [],
+  roomCode: null
+};
+
+function createEmptyGrid() {
+  return Array.from({ length: 8 }, () => Array(8).fill(null));
+}
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function startGameMode(mode, opts = {}) {
+  clearInterval(game.timerHandle);
+  game.active = true;
+  game.mode = mode;
+  game.stageLevel = opts.stageLevel || state.frozenUnlocked || 1;
+  game.score = 0;
+  game.moves = 0;
+  game.combo = 0;
+  game.streak = 0;
+  game.nextSkillThreshold = 1500;
+  game.nextRechargeThreshold = 1000;
+  game.pendingSkillQueue = [];
+  game.undoSnapshot = null;
+  game.activeTool = null;
+  game.secondChanceUsed = false;
+  game.doubleRewardUsed = false;
+  game.roomCode = opts.roomCode || null;
+
+  if (mode === "daily") {
+    const daySeed = parseInt(getTodayStr().replace(/-/g, ""), 10);
+    game.rng = seededRng(daySeed);
+  } else {
+    game.rng = Math.random;
+  }
+
+  if (mode === "frozen") {
+    const stg = generateFrozenStage(game.stageLevel);
+    game.grid = stg.grid;
+  } else {
+    game.grid = createEmptyGrid();
+  }
+
+  if (mode === "race" || mode === "duel") {
+    game.timerSec = 300;
+    game.opponents = (opts.opponents || []).map(o => ({ ...o, score: 0 }));
+    startMultiplayerTimer();
+  }
+
+  refillTray(true);
+  switchView("game");
+  updateGameHUD();
+  renderBoard();
+  renderTray();
+  updateBoosterUI();
+}
+
+function pickRandomPiece(preferFit = false) {
+  if (game.pendingSkillQueue.length > 0) {
+    const sp = game.pendingSkillQueue.shift();
+    return makePiece([[0, 0]], sp === "bomb" ? 3 : 1, sp);
+  }
+
+  let pool = BASE_SHAPES;
+  if (preferFit) {
+    const fitting = BASE_SHAPES.filter(s => canPlaceAnywhere(s.cells));
+    if (fitting.length > 0) pool = fitting;
+  }
+
+  const totalW = pool.reduce((acc, s) => acc + s.weight, 0);
+  let r = game.rng() * totalW;
+  let chosen = pool[0];
+  for (const s of pool) {
+    r -= s.weight;
+    if (r <= 0) { chosen = s; break; }
+  }
+  const colorIdx = Math.floor(game.rng() * 6);
+  return makePiece(chosen.cells.map(c => [...c]), colorIdx, null);
+}
+
+function refillTray(ensurePlayable = false) {
+  for (let i = 0; i < 3; i++) {
+    game.tray[i] = pickRandomPiece(ensurePlayable && i === 0);
+  }
+  // Guarantee at least one piece in a fresh tray fits if any space exists
+  if (!hasAnyValidMove() && countEmptyCells() > 0) {
+    const fitting = BASE_SHAPES.filter(s => canPlaceAnywhere(s.cells));
+    if (fitting.length > 0) {
+      const f = fitting[Math.floor(game.rng() * fitting.length)];
+      game.tray[0] = makePiece(f.cells.map(c => [...c]), Math.floor(game.rng() * 6), null);
+    }
+  }
+}
+
+function countEmptyCells() {
+  let c = 0;
+  for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++) if (!game.grid[r][col]) c++;
+  return c;
+}
+
+function canPlace(cells, startR, startC) {
+  for (const [dr, dc] of cells) {
+    const r = startR + dr;
+    const c = startC + dc;
+    if (r < 0 || r >= 8 || c < 0 || c >= 8) return false;
+    if (game.grid[r][c] !== null) return false;
+  }
+  return true;
+}
+
+function canPlaceAnywhere(cells) {
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (canPlace(cells, r, c)) return true;
+    }
+  }
+  return false;
+}
+
+function hasAnyValidMove() {
+  for (const p of game.tray) {
+    if (p && canPlaceAnywhere(p.cells)) return true;
+  }
+  return false;
+}
+
+function saveUndoSnapshot() {
+  game.undoSnapshot = {
+    grid: game.grid.map(row => row.map(cell => cell ? { ...cell } : null)),
+    tray: game.tray.map(p => p ? { ...p, cells: p.cells.map(x => [...x]) } : null),
+    score: game.score,
+    moves: game.moves,
+    combo: game.combo,
+    streak: game.streak
+  };
+}
+
+function placePiece(slotIdx, startR, startC) {
+  const piece = game.tray[slotIdx];
+  if (!piece || !canPlace(piece.cells, startR, startC)) return false;
+
+  saveUndoSnapshot();
+  game.moves++;
+
+  // Place cells onto grid
+  for (const [dr, dc] of piece.cells) {
+    game.grid[startR + dr][startC + dc] = {
+      type: piece.special || "gem",
+      color: piece.colorIdx
+    };
+  }
+  game.tray[slotIdx] = null;
+
+  const placedPts = piece.cells.length * 10;
+  addScore(placedPts);
+  playTone(220, 0.08, "triangle", 0.1);
+  triggerHaptic(10);
+
+  // Special Skill Block Activation
+  let specialCleared = 0;
+  if (piece.special === "bomb") {
+    specialCleared = triggerLineBomb(startR, startC);
+  } else if (piece.special === "prism") {
+    specialCleared = triggerColorClear(startR, startC);
+  }
+
+  // Standard Line Clear Check
+  const lineRes = resolveLineClears();
+  const totalCleared = lineRes.clearedCells + specialCleared;
+
+  if (lineRes.lines > 0 || specialCleared > 0) {
+    game.combo++;
+    game.streak++;
+    const mult = game.combo >= 4 ? 5 : game.combo === 3 ? 3 : game.combo === 2 ? 2 : 1;
+    const lineBonus = (lineRes.lines * 100 + specialCleared * 25) * mult;
+    addScore(lineBonus);
+
+    state.stats.linesCleared += lineRes.lines;
+    if (game.combo > state.stats.maxCombo) state.stats.maxCombo = game.combo;
+
+    playScaleChime(game.combo - 1);
+    triggerHaptic(22);
+    if (lineRes.lines >= 2 || specialCleared > 0) shakeBoard();
+
+    const label = mult > 1 ? `COMBO x${mult} +${lineBonus}` : `+${lineBonus}`;
+    spawnFloatText(startR, startC, label, mult > 1 ? "#fde047" : "#38bdf8");
+
+    // Full Board Clear Bonus (+1,000)
+    if (countEmptyCells() === 64 && game.mode !== "frozen") {
+      addScore(1000);
+      state.stats.boardClears++;
+      spawnFloatText(3, 3, "BOARD CLEAR +1,000!", "#34d399");
+      playScaleChime(7);
+    }
+  } else {
+    game.combo = 0;
+    game.streak = 0;
+  }
+
+  // Frozen Mode Victory Check
+  if (game.mode === "frozen" && countFrozenBlocks(game.grid) === 0) {
+    renderBoard();
+    renderTray();
+    updateGameHUD();
+    setTimeout(() => completeFrozenStage(), 380);
+    return true;
+  }
+
+  // Refill Tray if empty
+  if (game.tray.every(p => p === null)) {
+    refillTray(game.mode === "frozen");
+  }
+
+  // Zen Mode: Auto-clear bottom row if no moves fit
+  if (game.mode === "zen" && !hasAnyValidMove()) {
+    for (let c = 0; c < 8; c++) {
+      if (game.grid[7][c]) spawnCellParticles(7, c, "#34d399");
+      game.grid[7][c] = null;
+    }
+    spawnFloatText(7, 3, "ZEN FLOW CLEAR", "#6ee7b7");
+    playScaleChime(4);
+  }
+
+  renderBoard();
+  renderTray();
+  updateGameHUD();
+  updateBoosterUI();
+
+  // Check Tutorial Progress
+  if (tutorialState.active) advanceTutorialOnPlace(lineRes.lines);
+
+  // Check Game Over (except Zen)
+  if (game.mode !== "zen" && !hasAnyValidMove() && game.active) {
+    setTimeout(() => handleNoMovesLeft(), 420);
+  }
+
+  return true;
+}
+
+function addScore(pts) {
+  game.score += pts;
+  if (game.mode === "endless" && game.score > state.bestEndless) {
+    state.bestEndless = game.score;
+  }
+  while (game.score >= game.nextSkillThreshold) {
+    game.nextSkillThreshold += 1500;
+    const sp = (game.nextSkillThreshold / 1500) % 2 === 0 ? "prism" : "bomb";
+    game.pendingSkillQueue.push(sp);
+    showToast(sp === "bomb" ? "💣 Line Bomb earned!" : "🌈 Color Clear earned!");
+  }
+  while (game.score >= game.nextRechargeThreshold) {
+    game.nextRechargeThreshold += 1000;
+    const keys = ["undo", "hammer", "rotate", "refresh"];
+    const k = keys[Math.floor(Math.random() * keys.length)];
+    state.boosters[k]++;
+    showToast(`⚡ +1 ${k.toUpperCase()} Booster recharged!`);
+  }
+}
+
+function damageOrClearCell(r, c) {
+  const cell = game.grid[r][c];
+  if (!cell) return 0;
+  if (cell.type === "ice") {
+    cell.hp--;
+    if (cell.hp <= 0) {
+      game.grid[r][c] = null;
+      state.stats.iceBroken++;
+      spawnCellParticles(r, c, "#67e8f9");
+      return 1;
+    } else {
+      spawnCellParticles(r, c, "#bae6fd");
+      return 0;
+    }
+  } else {
+    const colColors = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#22d3ee"];
+    spawnCellParticles(r, c, colColors[cell.color] || "#ffffff");
+    game.grid[r][c] = null;
+    return 1;
+  }
+}
+
+function resolveLineClears() {
+  const fullRows = [];
+  const fullCols = [];
+  for (let r = 0; r < 8; r++) {
+    if (game.grid[r].every(cell => cell !== null)) fullRows.push(r);
+  }
+  for (let c = 0; c < 8; c++) {
+    let ok = true;
+    for (let r = 0; r < 8; r++) { if (!game.grid[r][c]) { ok = false; break; } }
+    if (ok) fullCols.push(c);
+  }
+  if (fullRows.length === 0 && fullCols.length === 0) return { lines: 0, clearedCells: 0 };
+
+  const visited = new Set();
+  let clearedCells = 0;
+  for (const r of fullRows) {
+    for (let c = 0; c < 8; c++) {
+      const k = r * 8 + c;
+      if (!visited.has(k)) { visited.add(k); clearedCells += damageOrClearCell(r, c); }
+    }
+  }
+  for (const c of fullCols) {
+    for (let r = 0; r < 8; r++) {
+      const k = r * 8 + c;
+      if (!visited.has(k)) { visited.add(k); clearedCells += damageOrClearCell(r, c); }
+    }
+  }
+  return { lines: fullRows.length + fullCols.length, clearedCells };
+}
+
+function triggerLineBomb(row, col) {
+  let cleared = 0;
+  for (let i = 0; i < 8; i++) {
+    cleared += damageOrClearCell(row, i);
+    if (i !== row) cleared += damageOrClearCell(i, col);
+  }
+  shakeBoard();
+  spawnFloatText(row, col, "LINE BOMB!", "#fb923c");
+  return cleared;
+}
+
+function triggerColorClear(row, col) {
+  // Find adjacent color or most abundant gem color on board
+  let targetColor = null;
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  for (const [dr, dc] of dirs) {
+    const nr = row + dr, nc = col + dc;
+    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && game.grid[nr][nc]?.type === "gem") {
+      targetColor = game.grid[nr][nc].color;
+      break;
+    }
+  }
+  if (targetColor === null) {
+    const counts = [0,0,0,0,0,0];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (game.grid[r][c]?.type === "gem") counts[game.grid[r][c].color]++;
+    }
+    targetColor = counts.indexOf(Math.max(...counts));
+  }
+  let cleared = 0;
+  game.grid[row][col] = null; // consume prism core
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (game.grid[r][c]?.type === "gem" && game.grid[r][c].color === targetColor) {
+        cleared += damageOrClearCell(r, c);
+      }
+    }
+  }
+  shakeBoard();
+  spawnFloatText(row, col, "PRISM CLEAR!", "#e879f9");
+  return cleared + 1;
+}
+
+/* ============================================================================
+ * STAGE COMPLETE, GAME OVER, SECOND CHANCE & MULTIPLAYER TIMERS
+ * ============================================================================ */
+function completeFrozenStage() {
+  game.active = false;
+  clearInterval(game.timerHandle);
+  const stars = game.moves <= 14 ? 3 : game.moves <= 24 ? 2 : 1;
+  const prevStars = state.frozenStars[game.stageLevel] || 0;
+  if (stars > prevStars) state.frozenStars[game.stageLevel] = stars;
+  if (game.stageLevel >= state.frozenUnlocked && state.frozenUnlocked < 1000) {
+    state.frozenUnlocked = game.stageLevel + 1;
+  }
+
+  const earned = game.score + stars * 150;
+  state.careerPoints += earned;
+  state.gamesCompleted++;
+  saveProgressToCloud();
+
+  showResultModal({
+    icon: "❄️",
+    title: `Stage ${game.stageLevel} Thawed!`,
+    sub: "All frozen blocks shattered.",
+    score: game.score,
+    earned,
+    stars,
+    canSecondChance: false,
+    primaryLabel: game.stageLevel < 1000 ? `Next: Stage ${game.stageLevel + 1}` : "Replay Stage 1,000",
+    onPrimary: () => {
+      closeModal("modal-result");
+      const nextLvl = Math.min(1000, game.stageLevel + 1);
+      maybeShowInterstitial(() => startGameMode("frozen", { stageLevel: nextLvl }));
+    }
+  });
+}
+
+function handleNoMovesLeft() {
+  game.active = false;
+  clearInterval(game.timerHandle);
+  if (game.mode === "race" || game.mode === "duel") {
+    // In timed multiplayer, clear center 3x3 automatically so player keeps racing until 00:00
+    clearCenter3x3();
+    game.active = true;
+    showToast("Grid refreshed to continue race!");
+    return;
+  }
+
+  const earned = game.score;
+  state.careerPoints += earned;
+  state.gamesCompleted++;
+  if (game.mode === "daily" && game.score >= 1200) {
+    const today = getTodayStr();
+    if (!state.dailyCompletions.includes(today)) state.dailyCompletions.push(today);
+  }
+  saveProgressToCloud();
+
+  showResultModal({
+    icon: game.mode === "frozen" ? "🧊" : "💠",
+    title: game.mode === "frozen" ? `Stage ${game.stageLevel} Frozen` : "No Moves Left",
+    sub: game.mode === "frozen" ? `${countFrozenBlocks(game.grid)} frozen blocks remaining.` : "Crystal grid full.",
+    score: game.score,
+    earned,
+    stars: 0,
+    canSecondChance: !game.secondChanceUsed,
+    primaryLabel: "Play Again",
+    onPrimary: () => {
+      closeModal("modal-result");
+      maybeShowInterstitial(() => startGameMode(game.mode, { stageLevel: game.stageLevel }));
+    }
+  });
+}
+
+function clearCenter3x3() {
+  for (let r = 2; r <= 5; r++) {
+    for (let c = 2; c <= 5; c++) {
+      if (game.grid[r][c]) {
+        if (game.grid[r][c].type === "ice") {
+          game.grid[r][c].hp--;
+          if (game.grid[r][c].hp <= 0) game.grid[r][c] = null;
+        } else {
+          game.grid[r][c] = null;
+        }
+        spawnCellParticles(r, c, "#22d3ee");
+      }
+    }
+  }
+  refillTray(true);
+  renderBoard();
+  renderTray();
+}
+
+function showResultModal(cfg) {
+  document.getElementById("res-icon").textContent = cfg.icon;
+  document.getElementById("res-title").textContent = cfg.title;
+  document.getElementById("res-sub").textContent = cfg.sub;
+  document.getElementById("res-score").textContent = formatNum(cfg.score);
+  document.getElementById("res-earned").textContent = "+" + formatNum(cfg.earned);
+
+  const starsEl = document.getElementById("res-stars-row");
+  if (cfg.stars > 0) {
+    starsEl.style.display = "block";
+    starsEl.textContent = "⭐".repeat(cfg.stars) + "☆".repeat(3 - cfg.stars);
+  } else {
+    starsEl.style.display = "none";
+  }
+
+  const secBtn = document.getElementById("btn-second-chance");
+  secBtn.style.display = cfg.canSecondChance ? "inline-flex" : "none";
+  secBtn.onclick = () => {
+    showRewardedAd(() => {
+      game.secondChanceUsed = true;
+      closeModal("modal-result");
+      game.active = true;
+      clearCenter3x3();
+      showToast("Second Chance activated! Center cleared.");
+    });
+  };
+
+  const dblBtn = document.getElementById("btn-double-points");
+  dblBtn.style.display = !game.doubleRewardUsed && cfg.earned > 0 ? "inline-flex" : "none";
+  dblBtn.onclick = () => {
+    showRewardedAd(() => {
+      game.doubleRewardUsed = true;
+      state.careerPoints += cfg.earned;
+      saveProgressToCloud();
+      document.getElementById("res-earned").textContent = "+" + formatNum(cfg.earned * 2) + " (2×!)";
+      dblBtn.style.display = "none";
+      refreshHomeUI();
+      showToast("2× Career Points awarded!");
+    });
+  };
+
+  document.getElementById("btn-res-primary").textContent = cfg.primaryLabel;
+  document.getElementById("btn-res-primary").onclick = cfg.onPrimary;
+  document.getElementById("btn-res-home").onclick = () => {
+    closeModal("modal-result");
+    maybeShowInterstitial(() => {
+      switchView("home");
+      refreshHomeUI();
+    });
+  };
+
+  openModal("modal-result");
+}
+
+/* ============================================================================
+ * 5-MIN ONLINE RACE & 1v1 DUEL MULTIPLAYER HOOKS (`connectMultiplayerRoom`)
+ * ============================================================================ */
+function connectMultiplayerRoom(durationSec = 300, roomCode = null) {
+  const isDuel = Boolean(roomCode);
+  const pool = [
+    { nick: "AylarTM", flag: "🇹🇲", badge: getLeagueTier(2400000) },
+    { nick: "KaitoNeo", flag: "🇯🇵", badge: getLeagueTier(18500000) },
+    { nick: "ElenaV", flag: "🇩🇪", badge: getLeagueTier(650000) },
+    { nick: "NordicAce", flag: "🇸🇪", badge: getLeagueTier(125000000) },
+    { nick: "MateoStar", flag: "🇧🇷", badge: getLeagueTier(4200000) }
+  ];
+  const opps = isDuel
+    ? [{ nick: "Friend_" + roomCode.slice(-3), flag: "🌍", badge: getLeagueTier(450000), rate: 28 }]
+    : pool.slice(0, 4).map((p, i) => ({ ...p, rate: 22 + i * 7 }));
+
+  if (fbServices.ready && fbServices.rtdb) {
+    try {
+      const { ref, set } = fbServices.mods.rtdbMod;
+      const roomId = roomCode || "global_race_5m";
+      set(ref(fbServices.rtdb, `rooms/${roomId}/players/${state.uid || "guest"}`), {
+        nick: state.nickname,
+        country: state.countryCode,
+        score: 0,
+        joinedAt: Date.now()
+      });
+    } catch {}
+  }
+
+  return { durationSec, roomCode, opponents: opps };
+}
+
+function startMultiplayerTimer() {
+  clearInterval(game.timerHandle);
+  game.timerHandle = setInterval(() => {
+    if (!game.active) return;
+    game.timerSec--;
+    // Live opponent score progression
+    for (const o of game.opponents) {
+      if (Math.random() < 0.72) {
+        o.score += Math.floor((o.rate || 25) * (0.6 + Math.random() * 1.4));
+      }
+    }
+    updateGameHUD();
+    if (game.timerSec <= 0) {
+      clearInterval(game.timerHandle);
+      finishMultiplayerMatch();
+    }
+  }, 1000);
+}
+
+function finishMultiplayerMatch() {
+  game.active = false;
+  const maxOpp = Math.max(0, ...game.opponents.map(o => o.score));
+  const won = game.score >= maxOpp;
+  const bonus = won ? (game.mode === "duel" ? 2500 : 3000) : 500;
+  if (won) {
+    if (game.mode === "duel") state.stats.duelsWon++;
+    else state.stats.racesWon++;
+  }
+  const earned = game.score + bonus;
+  state.careerPoints += earned;
+  state.gamesCompleted++;
+  saveProgressToCloud();
+
+  showResultModal({
+    icon: won ? "👑" : "⚡",
+    title: won ? "Arena Crown Winner!" : "05:00 Match Complete",
+    sub: won
+      ? `1st Place! Top rival scored ${formatNum(maxOpp)}. Bonus +${formatNum(bonus)} pts!`
+      : `Top rival scored ${formatNum(maxOpp)}. Participation bonus +${formatNum(bonus)} pts.`,
+    score: game.score,
+    earned,
+    stars: 0,
+    canSecondChance: false,
+    primaryLabel: "Play Another Race",
+    onPrimary: () => {
+      closeModal("modal-result");
+      const conn = connectMultiplayerRoom(300, game.roomCode);
+      startGameMode(game.mode, { opponents: conn.opponents, roomCode: game.roomCode });
+    }
+  });
+}
+
+/* ============================================================================
+ * TACTICAL SKILL BOOSTERS (UNDO, HAMMER, ROTATE, REFRESH)
+ * ============================================================================ */
+function updateBoosterUI() {
+  const map = [
+    ["undo", state.boosters.undo],
+    ["hammer", state.boosters.hammer],
+    ["rotate", state.boosters.rotate],
+    ["refresh", state.boosters.refresh]
+  ];
+  for (const [k, count] of map) {
+    const b = document.getElementById("badge-" + k);
+    b.textContent = count > 0 ? count : "+";
+    b.classList.toggle("empty", count <= 0);
+  }
+  document.getElementById("tool-hammer").classList.toggle("active-tool", game.activeTool === "hammer");
+  document.getElementById("tool-rotate").classList.toggle("active-tool", game.activeTool === "rotate");
+}
+
+function useBooster(type) {
+  if (!game.active) return;
+  if (state.boosters[type] <= 0) {
+    showRewardedAd(() => {
+      state.boosters[type] += 1;
+      saveProgressToCloud();
+      updateBoosterUI();
+      showToast(`+1 ${type.toUpperCase()} Booster unlocked!`);
+    });
+    return;
+  }
+
+  if (type === "undo") {
+    if (!game.undoSnapshot) { showToast("Nothing to undo yet"); return; }
+    state.boosters.undo--;
+    game.grid = game.undoSnapshot.grid;
+    game.tray = game.undoSnapshot.tray;
+    game.score = game.undoSnapshot.score;
+    game.moves = game.undoSnapshot.moves;
+    game.combo = game.undoSnapshot.combo;
+    game.streak = game.undoSnapshot.streak;
+    game.undoSnapshot = null;
+    saveProgressToCloud();
+    renderBoard();
+    renderTray();
+    updateGameHUD();
+    updateBoosterUI();
+    showToast("Move reverted");
+  } else if (type === "refresh") {
+    state.boosters.refresh--;
+    refillTray(true);
+    saveProgressToCloud();
+    renderTray();
+    updateBoosterUI();
+    showToast("3 new crystal pieces drawn");
+  } else if (type === "hammer") {
+    game.activeTool = game.activeTool === "hammer" ? null : "hammer";
+    renderBoard();
+    renderTray();
+    updateBoosterUI();
+    if (game.activeTool === "hammer") showToast("Tap any block on the grid to smash");
+  } else if (type === "rotate") {
+    game.activeTool = game.activeTool === "rotate" ? null : "rotate";
+    renderBoard();
+    renderTray();
+    updateBoosterUI();
+    if (game.activeTool === "rotate") showToast("Tap any tray piece to rotate 90°");
+  }
+}
+
+/* ============================================================================
+ * BOARD, TRAY, GHOST PREVIEW & SMART TOUCH-OFFSET DRAG ENGINE
+ * ============================================================================ */
+let dragState = {
+  active: false,
+  slotIdx: -1,
+  piece: null,
+  hoverR: -1,
+  hoverC: -1,
+  isTouch: false
+};
+
+function initGridDOM() {
+  const gridEl = document.getElementById("grid-8x8");
+  gridEl.innerHTML = "";
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cell.addEventListener("click", () => onCellTap(r, c));
+      gridEl.appendChild(cell);
+    }
+  }
+}
+
+function onCellTap(r, c) {
+  if (game.activeTool !== "hammer" || !game.active) return;
+  if (!game.grid[r][c]) return;
+  state.boosters.hammer--;
+  game.activeTool = null;
+  damageOrClearCell(r, c);
+  resolveLineClears();
+  shakeBoard();
+  playTone(180, 0.14, "sawtooth", 0.14);
+  if (game.mode === "frozen" && countFrozenBlocks(game.grid) === 0) {
+    setTimeout(() => completeFrozenStage(), 300);
+  }
+  saveProgressToCloud();
+  renderBoard();
+  updateGameHUD();
+  updateBoosterUI();
+}
+
+function renderBoard() {
+  const cells = document.getElementById("grid-8x8").children;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const el = cells[r * 8 + c];
+      el.className = "cell";
+      el.innerHTML = "";
+      const data = game.grid[r][c];
+      if (data) {
+        if (game.activeTool === "hammer") el.classList.add("hammer-target");
+        if (data.type === "ice") {
+          const ice = document.createElement("div");
+          ice.className = `tile-ice ice-hp-${data.hp}`;
+          ice.innerHTML = getIceInnerHTML(data.hp, data.maxHp);
+          el.appendChild(ice);
+        } else if (data.type === "bomb") {
+          const g = document.createElement("div");
+          g.className = "tile-gem gem-bomb";
+          g.style.display = "grid";
+          g.style.placeItems = "center";
+          g.textContent = "💣";
+          el.appendChild(g);
+        } else if (data.type === "prism") {
+          const g = document.createElement("div");
+          g.className = "tile-gem gem-prism";
+          g.style.display = "grid";
+          g.style.placeItems = "center";
+          g.textContent = "✦";
+          el.appendChild(g);
+        } else {
+          const g = document.createElement("div");
+          g.className = `tile-gem gem-c${data.color}`;
+          el.appendChild(g);
+        }
+      }
+    }
+  }
+}
+
+function getIceInnerHTML(hp, maxHp) {
+  let cracks = "";
+  if (hp < maxHp || hp === 1) {
+    cracks = `<svg class="ice-cracks" viewBox="0 0 40 40" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.6">
+      ${hp < maxHp ? '<path d="M5 8 L18 19 L12 31 M28 4 L20 20 L35 28"/>' : '<path d="M8 8 L14 14 M26 26 L32 32" opacity="0.45"/>'}
+    </svg>`;
+  }
+  const badge = hp > 1 ? `<span>❄️${hp}</span>` : `<span>❄️</span>`;
+  return cracks + badge;
+}
+
+function renderTray() {
+  const slots = document.querySelectorAll(".tray-slot");
+  slots.forEach((slotEl, idx) => {
+    slotEl.innerHTML = "";
+    slotEl.className = "tray-slot";
+    const p = game.tray[idx];
+    if (!p) {
+      slotEl.classList.add("used");
+      return;
+    }
+    if (game.activeTool === "rotate") slotEl.classList.add("rotate-target");
+    if (!canPlaceAnywhere(p.cells)) slotEl.classList.add("unplayable");
+
+    const mini = document.createElement("div");
+    mini.className = "piece-mini";
+    mini.style.gridTemplateColumns = `repeat(${p.cols}, 16px)`;
+    mini.style.gridTemplateRows = `repeat(${p.rows}, 16px)`;
+
+    const cellSet = new Set(p.cells.map(([r, c]) => `${r},${c}`));
+    for (let r = 0; r < p.rows; r++) {
+      for (let c = 0; c < p.cols; c++) {
+        const mc = document.createElement("div");
+        if (cellSet.has(`${r},${c}`)) {
+          mc.className = "piece-mini-cell tile-gem " + (p.special === "bomb" ? "gem-bomb" : p.special === "prism" ? "gem-prism" : `gem-c${p.colorIdx}`);
+        } else {
+          mc.style.width = "16px";
+          mc.style.height = "16px";
+        }
+        mini.appendChild(mc);
+      }
+    }
+    slotEl.appendChild(mini);
+  });
+}
+
+function initTrayInteractions() {
+  const slots = document.querySelectorAll(".tray-slot");
+  slots.forEach((slotEl, idx) => {
+    slotEl.addEventListener("pointerdown", (e) => {
+      if (!game.active) return;
+      const p = game.tray[idx];
+      if (!p) return;
+
+      if (game.activeTool === "rotate") {
+        const rot = rotateShape90(p.cells);
+        const same = JSON.stringify(rot) === JSON.stringify(p.cells);
+        if (same) {
+          showToast("Piece is symmetric — tap another piece");
+          return;
+        }
+        game.tray[idx] = makePiece(rot, p.colorIdx, p.special);
+        state.boosters.rotate--;
+        game.activeTool = null;
+        saveProgressToCloud();
+        renderTray();
+        updateBoosterUI();
+        playTone(440, 0.1, "sine", 0.12);
+        return;
+      }
+
+      e.preventDefault();
+      dragState.active = true;
+      dragState.slotIdx = idx;
+      dragState.piece = p;
+      dragState.isTouch = e.pointerType === "touch";
+      buildDragGhost(p);
+      updateDragPosition(e.clientX, e.clientY);
+    });
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!dragState.active) return;
+    updateDragPosition(e.clientX, e.clientY);
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!dragState.active) return;
+    finishDrag();
+  });
+  window.addEventListener("pointercancel", () => {
+    if (!dragState.active) return;
+    clearGhostHighlights();
+    dragState.active = false;
+    document.getElementById("drag-ghost").style.display = "none";
+  });
+}
+
+function buildDragGhost(p) {
+  const ghost = document.getElementById("drag-ghost");
+  const gridRect = document.getElementById("grid-8x8").getBoundingClientRect();
+  const cellSize = Math.floor((gridRect.width - 28) / 8);
+
+  ghost.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.style.display = "grid";
+  wrap.style.gridTemplateColumns = `repeat(${p.cols}, ${cellSize}px)`;
+  wrap.style.gridTemplateRows = `repeat(${p.rows}, ${cellSize}px)`;
+  wrap.style.gap = "4px";
+
+  const set = new Set(p.cells.map(([r, c]) => `${r},${c}`));
+  for (let r = 0; r < p.rows; r++) {
+    for (let c = 0; c < p.cols; c++) {
+      const d = document.createElement("div");
+      if (set.has(`${r},${c}`)) {
+        d.className = "tile-gem " + (p.special === "bomb" ? "gem-bomb" : p.special === "prism" ? "gem-prism" : `gem-c${p.colorIdx}`);
+        d.style.position = "relative";
+      }
+      wrap.appendChild(d);
+    }
+  }
+  ghost.appendChild(wrap);
+  ghost.style.display = "block";
+}
+
+function updateDragPosition(clientX, clientY) {
+  const offsetY = dragState.isTouch ? -64 : -18;
+  const gx = clientX;
+  const gy = clientY + offsetY;
+
+  const ghost = document.getElementById("drag-ghost");
+  ghost.style.left = gx + "px";
+  ghost.style.top = gy + "px";
+
+  clearGhostHighlights();
+  const gridEl = document.getElementById("grid-8x8");
+  const rect = gridEl.getBoundingClientRect();
+  const stepX = rect.width / 8;
+  const stepY = rect.height / 8;
+
+  // Map ghost center to top-left cell of piece
+  const p = dragState.piece;
+  const topLeftX = gx - ((p.cols - 1) * stepX) / 2;
+  const topLeftY = gy - ((p.rows - 1) * stepY) / 2;
+
+  const startC = Math.round((topLeftX - rect.left - stepX / 2) / stepX);
+  const startR = Math.round((topLeftY - rect.top - stepY / 2) / stepY);
+
+  if (canPlace(p.cells, startR, startC)) {
+    dragState.hoverR = startR;
+    dragState.hoverC = startC;
+    showGhostHighlights(p.cells, startR, startC);
+  } else {
+    dragState.hoverR = -1;
+    dragState.hoverC = -1;
+  }
+}
+
+function clearGhostHighlights() {
+  const cells = document.getElementById("grid-8x8").children;
+  for (let i = 0; i < cells.length; i++) {
+    cells[i].classList.remove("ghost-valid", "ghost-clear-hint");
+  }
+}
+
+function showGhostHighlights(pieceCells, startR, startC) {
+  const gridEl = document.getElementById("grid-8x8");
+  const occ = new Set(pieceCells.map(([dr, dc]) => `${startR + dr},${startC + dc}`));
+  for (const [dr, dc] of pieceCells) {
+    gridEl.children[(startR + dr) * 8 + (startC + dc)].classList.add("ghost-valid");
+  }
+
+  // Highlight rows/cols that WOULD clear!
+  for (let r = 0; r < 8; r++) {
+    let full = true;
+    for (let c = 0; c < 8; c++) {
+      if (!game.grid[r][c] && !occ.has(`${r},${c}`)) { full = false; break; }
+    }
+    if (full) for (let c = 0; c < 8; c++) gridEl.children[r * 8 + c].classList.add("ghost-clear-hint");
+  }
+  for (let c = 0; c < 8; c++) {
+    let full = true;
+    for (let r = 0; r < 8; r++) {
+      if (!game.grid[r][c] && !occ.has(`${r},${c}`)) { full = false; break; }
+    }
+    if (full) for (let r = 0; r < 8; r++) gridEl.children[r * 8 + c].classList.add("ghost-clear-hint");
+  }
+}
+
+function finishDrag() {
+  const { slotIdx, hoverR, hoverC } = dragState;
+  clearGhostHighlights();
+  dragState.active = false;
+  document.getElementById("drag-ghost").style.display = "none";
+  if (hoverR >= 0 && hoverC >= 0) {
+    placePiece(slotIdx, hoverR, hoverC);
+  }
+}
+
+/* ============================================================================
+ * PARTICLES & FLOATING TEXT FX
+ * ============================================================================ */
+let particles = [];
+let fxAnimId = null;
+
+function spawnCellParticles(r, c, color) {
+  const canvas = document.getElementById("fx-canvas");
+  const frame = document.getElementById("board-frame");
+  canvas.width = frame.clientWidth;
+  canvas.height = frame.clientHeight;
+  const cx = ((c + 0.5) / 8) * canvas.width;
+  const cy = ((r + 0.5) / 8) * canvas.height;
+
+  const count = state.settings.batterySaver ? 4 : 9;
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1.5 + Math.random() * 3.8;
+    particles.push({
+      x: cx, y: cy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 0.6,
+      life: 1,
+      size: 2.5 + Math.random() * 3.5,
+      color
+    });
+  }
+  if (!fxAnimId) runFxLoop();
+}
+
+function runFxLoop() {
+  const canvas = document.getElementById("fx-canvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  particles = particles.filter(p => p.life > 0.04);
+  for (const p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.14;
+    p.life *= 0.91;
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (particles.length > 0) {
+    fxAnimId = requestAnimationFrame(runFxLoop);
+  } else {
+    fxAnimId = null;
+  }
+}
+
+function spawnFloatText(r, c, text, color = "#ffffff") {
+  const frame = document.getElementById("board-frame");
+  const el = document.createElement("div");
+  el.className = "float-text";
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = `${((c + 0.5) / 8) * 100}%`;
+  el.style.top = `${((r + 0.5) / 8) * 100}%`;
+  frame.appendChild(el);
+  setTimeout(() => el.remove(), 920);
+}
+
+function shakeBoard() {
+  if (state.settings.batterySaver) return;
+  const f = document.getElementById("board-frame");
+  f.classList.remove("shake");
+  void f.offsetWidth;
+  f.classList.add("shake");
+}
+
+/* ============================================================================
+ * HUD UPDATES
+ * ============================================================================ */
+function updateGameHUD() {
+  document.getElementById("hud-score").textContent = formatNum(game.score);
+  const modeLabel = document.getElementById("hud-mode-label");
+  const rightLabel = document.getElementById("hud-right-label");
+  const rightVal = document.getElementById("hud-right-val");
+  const leftPill = document.getElementById("hud-left-pill");
+  const centerPill = document.getElementById("hud-center-pill");
+  const rightPill = document.getElementById("hud-right-pill");
+
+  leftPill.style.display = "none";
+  centerPill.style.display = "none";
+  rightPill.style.display = "none";
+
+  if (game.mode === "frozen") {
+    modeLabel.textContent = `STAGE ${game.stageLevel}`;
+    rightLabel.textContent = "MOVES";
+    rightVal.textContent = game.moves;
+    leftPill.style.display = "inline-flex";
+    leftPill.className = "pill-status pill-ice";
+    leftPill.textContent = `❄️ Ice Left: ${countFrozenBlocks(game.grid)}`;
+  } else if (game.mode === "race" || game.mode === "duel") {
+    modeLabel.textContent = game.mode === "duel" ? `DUEL ${game.roomCode || ""}` : "ONLINE RACE";
+    const topOpp = Math.max(0, ...game.opponents.map(o => o.score));
+    rightLabel.textContent = "TOP RIVAL";
+    rightVal.textContent = formatNum(topOpp);
+    const m = Math.floor(game.timerSec / 60);
+    const s = game.timerSec % 60;
+    rightPill.style.display = "inline-flex";
+    rightPill.textContent = `⏱️ ${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    leftPill.style.display = "inline-flex";
+    leftPill.textContent = game.score >= topOpp ? "👑 Leading" : "⚡ Chasing";
+  } else if (game.mode === "daily") {
+    modeLabel.textContent = "DAILY SEED";
+    rightLabel.textContent = "TARGET";
+    rightVal.textContent = "1,200";
+  } else if (game.mode === "zen") {
+    modeLabel.textContent = "ZEN FLOW";
+    rightLabel.textContent = "CAREER";
+    rightVal.textContent = formatNum(state.careerPoints + game.score);
+  } else {
+    modeLabel.textContent = "ENDLESS";
+    rightLabel.textContent = "BEST";
+    rightVal.textContent = formatNum(state.bestEndless);
+  }
+
+  if (game.combo >= 2) {
+    const mult = game.combo >= 4 ? 5 : game.combo === 3 ? 3 : 2;
+    centerPill.style.display = "inline-flex";
+    centerPill.textContent = `🔥 Combo ×${mult}`;
+  }
+}
+
+/* ============================================================================
+ * 3-STEP INTERACTIVE ONBOARDING TUTORIAL
+ * ============================================================================ */
+let tutorialState = { active: false, step: 1 };
+
+function startInteractiveTutorial() {
+  startGameMode("endless");
+  // Pre-seed row 7 with 6 blocks leaving 2 cells so step 1-2 clears a line smoothly
+  game.grid = createEmptyGrid();
+  for (let c = 0; c < 6; c++) game.grid[7][c] = { type: "gem", color: c % 6 };
+  game.tray = [
+    makePiece([[0,0],[0,1]], 0, null), // 1x2 horizontal fills [7][6] & [7][7]!
+    makePiece([[0,0],[1,0]], 1, null),
+    makePiece([[0,0],[0,1],[1,0],[1,1]], 2, null)
+  ];
+  renderBoard();
+  renderTray();
+
+  tutorialState = { active: true, step: 1 };
+  document.getElementById("tutorial-overlay").classList.add("active");
+  updateTutorialStepUI();
+}
+
+function updateTutorialStepUI() {
+  const badge = document.getElementById("tut-step-badge");
+  const title = document.getElementById("tut-title");
+  const desc = document.getElementById("tut-desc");
+  const ptr = document.getElementById("tut-pointer");
+
+  const trayRect = document.querySelector(".tray-slot[data-slot='0']").getBoundingClientRect();
+  ptr.style.left = (trayRect.left + trayRect.width / 2 - 14) + "px";
+  ptr.style.top = (trayRect.top + 20) + "px";
+
+  if (tutorialState.step === 1) {
+    badge.textContent = "STEP 1 / 3";
+    title.textContent = "Drag a Crystal Block";
+    desc.textContent = "Drag the first glowing 2-block piece from the tray to the bottom-right corner of the 8×8 grid.";
+  } else if (tutorialState.step === 2) {
+    badge.textContent = "STEP 2 / 3";
+    title.textContent = "Clear a Full Line";
+    desc.textContent = "Complete any full row or column to shatter blocks and earn musical scale chimes!";
+  } else {
+    badge.textContent = "STEP 3 / 3";
+    title.textContent = "Trigger Combos (×2, ×3, ×5)";
+    desc.textContent = "Clear lines back-to-back or multi-line simultaneously to build Combo multipliers!";
+  }
+}
+
+function advanceTutorialOnPlace(linesCleared) {
+  if (!tutorialState.active) return;
+  if (tutorialState.step === 1) {
+    tutorialState.step = linesCleared > 0 ? 3 : 2;
+    updateTutorialStepUI();
+  } else if (tutorialState.step === 2) {
+    tutorialState.step = 3;
+    updateTutorialStepUI();
+  } else {
+    finishTutorial();
+  }
+}
+
+function finishTutorial() {
+  tutorialState.active = false;
+  state.tutorialDone = true;
+  saveProgressToCloud();
+  document.getElementById("tutorial-overlay").classList.remove("active");
+  showToast("Tutorial complete! Ready for action.");
+}
+
+/* ============================================================================
+ * FROZEN 1,000 STAGES MAP RENDERING
+ * ============================================================================ */
+let activeStageRange = "1-100";
+
+function renderStagesMap(rangeStr = activeStageRange) {
+  activeStageRange = rangeStr;
+  const [start, end] = rangeStr.split("-").map(Number);
+
+  document.getElementById("map-unlocked-lvl").textContent = formatNum(state.frozenUnlocked);
+  const totalStars = Object.values(state.frozenStars).reduce((a, b) => a + b, 0);
+  document.getElementById("map-total-stars").textContent = formatNum(totalStars);
+
+  document.querySelectorAll("#stage-tier-tabs .tier-tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.range === rangeStr);
+  });
+
+  const grid = document.getElementById("stages-grid");
+  const frag = document.createDocumentFragment();
+
+  for (let lvl = start; lvl <= end; lvl++) {
+    const btn = document.createElement("button");
+    const unlocked = lvl <= state.frozenUnlocked;
+    const stars = state.frozenStars[lvl] || 0;
+    const isCurrent = lvl === state.frozenUnlocked;
+
+    btn.className = "stage-node" + (stars > 0 ? " cleared" : "") + (isCurrent ? " current" : "") + (!unlocked ? " locked" : "");
+    btn.innerHTML = `<span>${lvl}</span><span class="stage-stars">${unlocked ? (stars > 0 ? "⭐".repeat(stars) : "❄️") : "🔒"}</span>`;
+    if (unlocked) {
+      btn.onclick = () => startGameMode("frozen", { stageLevel: lvl });
+    }
+    frag.appendChild(btn);
+  }
+  grid.innerHTML = "";
+  grid.appendChild(frag);
+}
+
+/* ============================================================================
+ * STRICTLY SCORE-SORTED 3-TAB LEADERBOARDS + REFERRAL SYSTEM
+ * ============================================================================ */
+let lbActiveTab = "global";
+
+function buildGlobalLeaderboardDataset() {
+  const seedNames = [
+    ["AetherCrown", "JP"], ["TuranApex", "TM"], ["NovaPrism", "US"], ["CyberVortex", "KR"],
+    ["ArcticPulse", "FI"], ["SolarisX", "DE"], ["ZenithCore", "GB"], ["AstraGlaze", "CA"],
+    ["OrionFrost", "FR"], ["BalkanAce", "TR"], ["SilkRoadX", "UZ"], ["SteppeEagle", "KZ"],
+    ["AtlasPeak", "CH"], ["CobaltSky", "NL"], ["LumenStrike", "SG"], ["VegaPrime", "AU"],
+    ["HeliosArc", "ES"], ["DeltaRay", "IT"], ["EchoShard", "BR"], ["KuroBlade", "PL"]
+  ];
+
+  const list = [];
+  // Deterministic high-tier global competitors spanning all ~195 countries
+  const rng = seededRng(20261224);
+  for (let i = 0; i < 230; i++) {
+    const country = COUNTRIES[i % COUNTRIES.length];
+    const base = seedNames[i % seedNames.length];
+    const nick = i < seedNames.length ? base[0] : `${country.code}_Master${i}`;
+    const cCode = i < seedNames.length ? base[1] : country.code;
+    // Scores spanning 1.4B down to 5,000
+    const points = Math.floor(1_450_000_000 * Math.pow(0.955, i) + rng() * 12000);
+    list.push({
+      id: "npc_" + i,
+      nick,
+      countryCode: cCode,
+      points,
+      isMe: false
+    });
+  }
+
+  // Ensure several rivals in the player's selected country
+  for (let j = 0; j < 25; j++) {
+    list.push({
+      id: "local_" + j,
+      nick: `${state.countryCode}_Pro${j + 1}`,
+      countryCode: state.countryCode,
+      points: Math.floor(42_000_000 * Math.pow(0.84, j) + 2500),
+      isMe: false
+    });
+  }
+
+  // Inject live player record
+  list.push({
+    id: state.uid || "me",
+    nick: state.nickname,
+    countryCode: state.countryCode,
+    points: state.careerPoints,
+    isMe: true
+  });
+
+  // STRICT SORT: Highest to Lowest Career Points (b.points - a.points)
+  list.sort((a, b) => b.points - a.points);
+  return list;
+}
+
+function syncScoreToGlobalLeaderboards() {
+  if (fbServices.ready && state.uid) {
+    try {
+      const { doc, setDoc } = fbServices.mods.fsMod;
+      setDoc(doc(fbServices.db, "leaderboards", state.uid), {
+        nick: state.nickname,
+        countryCode: state.countryCode,
+        points: state.careerPoints,
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch {}
+  }
+  if (document.getElementById("view-leaderboard").classList.contains("active")) {
+    renderLeaderboards();
+  }
+}
+
+function renderLeaderboards() {
+  const allSorted = buildGlobalLeaderboardDataset(); // strictly b.points - a.points
+  const myGlobalIdx = allSorted.findIndex(x => x.isMe);
+  const countryList = allSorted.filter(x => x.countryCode === state.countryCode); // remains strictly b.points - a.points
+  const myCountryIdx = countryList.findIndex(x => x.isMe);
+
+  document.getElementById("lb-my-global-rank").textContent = `#${myGlobalIdx + 1}`;
+  document.getElementById("lb-my-country-rank").textContent = `#${myCountryIdx + 1}`;
+
+  document.querySelectorAll(".lb-tab").forEach(t => {
+    t.classList.toggle("active", t.dataset.lbtab === lbActiveTab);
+  });
+
+  const listEl = document.getElementById("lb-list");
+  const frag = document.createDocumentFragment();
+
+  if (lbActiveTab === "global") {
+    const top200 = allSorted.slice(0, 200);
+    top200.forEach((p, idx) => frag.appendChild(createLeaderboardRow(idx + 1, p)));
+    if (myGlobalIdx >= 200) {
+      const divider = document.createElement("div");
+      divider.className = "text-dim";
+      divider.style.textAlign = "center";
+      divider.textContent = "• • • Your Exact Global Position • • •";
+      frag.appendChild(divider);
+      frag.appendChild(createLeaderboardRow(myGlobalIdx + 1, allSorted[myGlobalIdx]));
+    }
+  } else if (lbActiveTab === "country") {
+    const top200Country = countryList.slice(0, 200);
+    top200Country.forEach((p, idx) => frag.appendChild(createLeaderboardRow(idx + 1, p)));
+  } else {
+    // Tab 3: Country #1 Champions — strict sort of each nation's #1 player by b.points - a.points
+    const champByCountry = new Map();
+    for (const p of allSorted) {
+      const existing = champByCountry.get(p.countryCode);
+      if (!existing || p.points > existing.points) {
+        champByCountry.set(p.countryCode, p);
+      }
+    }
+    const champions = Array.from(champByCountry.values()).sort((a, b) => b.points - a.points);
+    champions.forEach((p, idx) => frag.appendChild(createLeaderboardRow(idx + 1, p, true)));
+  }
+
+  listEl.innerHTML = "";
+  listEl.appendChild(frag);
+}
+
+function createLeaderboardRow(rank, p, showCountryName = false) {
+  const c = getCountry(p.countryCode);
+  const tier = getLeagueTier(p.points);
+  const row = document.createElement("div");
+  row.className = "lb-row" + (p.isMe ? " is-me" : "");
+  const rankCls = rank === 1 ? "top1" : rank === 2 ? "top2" : rank === 3 ? "top3" : "";
+  row.innerHTML = `
+    <div class="lb-rank ${rankCls}">#${rank}</div>
+    <div class="lb-flag">${c.flag}</div>
+    <div class="lb-main">
+      <div class="lb-name-line">
+        <span class="lb-nick">${escapeHtml(p.nick)}</span>
+        <span class="league-pill ${tier.cls}">${tier.badge}</span>
+      </div>
+      ${showCountryName ? `<div class="lb-sub">${escapeHtml(c.name)}</div>` : ""}
+    </div>
+    <div class="lb-pts">${formatNum(p.points)}</div>
+  `;
+  return row;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
+}
+
+/* ============================================================================
+ * PROTECTED ITEM SHOP (NO FREE UNLOCKS — STRICT BALANCE / 3-AD / PAYMENT CHECK)
+ * ============================================================================ */
+const SHOP_ITEMS = [
+  {
+    id: "vip",
+    category: "premium",
+    title: "👑 Remove All Ads — VIP Pass",
+    desc: "Permanently hides the bottom banner ad & interstitial ads across all modes.",
+    priceUsd: "$4.99",
+    adsRequired: 3
+  },
+  {
+    id: "skin_neon",
+    category: "premium",
+    title: "💠 Cyber Neon Crystalline Skin",
+    desc: "High-contrast bioluminescent crystal facets for the 8×8 grid.",
+    priceUsd: "$1.99",
+    adsRequired: 3
+  },
+  {
+    id: "skin_royal",
+    category: "premium",
+    title: "👑 Royal Obsidian Gold Skin",
+    desc: "Handcrafted gold-rimmed imperial crystal tiles.",
+    priceUsd: "$2.99",
+    adsRequired: 3
+  },
+  {
+    id: "theme_solar",
+    category: "points",
+    title: "🔥 Solar Amber UI Theme",
+    desc: "Warm volcanic glassmorphism atmosphere.",
+    pricePoints: 25000
+  },
+  {
+    id: "theme_amethyst",
+    category: "points",
+    title: "🔮 Nebula Amethyst UI Theme",
+    desc: "Deep violet cosmic prism interface.",
+    pricePoints: 50000
+  },
+  {
+    id: "theme_royal",
+    category: "points",
+    title: "✨ Sovereign Gold UI Theme",
+    desc: "Luxury obsidian & gold glass interface.",
+    pricePoints: 150000
+  },
+  {
+    id: "bundle_boosters",
+    category: "points",
+    title: "🧰 Tactical Booster Pack (+3 Each)",
+    desc: "Adds +3 Undo, +3 Hammer, +3 Rotate, +3 Refresh.",
+    pricePoints: 12000
+  }
+];
+
+// Verified real payment processor hook (must return true only from verified IAP receipt)
+function processRealPayment(itemId) {
+  // Placeholder for native StoreKit / Google Play Billing / Stripe verification callback.
+  // Strictly returns false unless integrated with a real verified payment token.
+  return false;
+}
+
+function isShopItemUnlocked(item) {
+  if (item.id === "vip") return state.vipUnlocked;
+  if (item.id.startsWith("skin_")) return state.unlockedSkins.includes(item.id.replace("skin_", ""));
+  if (item.id.startsWith("theme_")) return state.unlockedThemes.includes(item.id.replace("theme_", ""));
+  return false;
+}
+
+function renderShop() {
+  document.getElementById("shop-pts-bal").textContent = formatNum(state.careerPoints) + " pts";
+  const list = document.getElementById("shop-list");
+  list.innerHTML = "";
+
+  for (const item of SHOP_ITEMS) {
+    const card = document.createElement("div");
+    card.className = "glass-card shop-item";
+    const unlocked = isShopItemUnlocked(item);
+    const active = (item.id === "skin_" + state.activeSkin) || (item.id === "theme_" + state.activeTheme);
+
+    let actionsHTML = "";
+    if (item.id === "bundle_boosters") {
+      const canAfford = state.careerPoints >= item.pricePoints;
+      actionsHTML = `<button class="btn btn-sm btn-primary" ${canAfford ? "" : "disabled"} data-buy-pts="${item.id}">${formatNum(item.pricePoints)} pts</button>`;
+    } else if (unlocked) {
+      if (item.id === "vip") {
+        actionsHTML = `<span class="league-pill tier-gold">ACTIVE VIP</span>`;
+      } else {
+        actionsHTML = `<button class="btn btn-sm ${active ? "btn-cyan" : ""}" data-equip="${item.id}">${active ? "Equipped" : "Equip"}</button>`;
+      }
+    } else if (item.category === "points") {
+      const canAfford = state.careerPoints >= item.pricePoints;
+      actionsHTML = `<button class="btn btn-sm btn-primary" ${canAfford ? "" : "disabled"} data-buy-pts="${item.id}">${formatNum(item.pricePoints)} pts</button>`;
+    } else {
+      const watched = state.adProgress[item.id] || 0;
+      actionsHTML = `
+        <button class="btn btn-sm btn-gold" data-watch-ad="${item.id}">🎬 ${watched}/${item.adsRequired} Ads</button>
+        <button class="btn btn-sm" data-pay-real="${item.id}">Pay ${item.priceUsd}</button>
+      `;
+    }
+
+    card.innerHTML = `
+      <div class="shop-info">
+        <div class="shop-title">${item.title}</div>
+        <div class="shop-desc">${item.desc}</div>
+      </div>
+      <div class="shop-actions">${actionsHTML}</div>
+    `;
+    list.appendChild(card);
+  }
+
+  // Bind strict verified handlers (ZERO free unlock paths)
+  list.querySelectorAll("[data-buy-pts]").forEach(btn => {
+    btn.onclick = () => {
+      const item = SHOP_ITEMS.find(x => x.id === btn.dataset.buyPts);
+      if (!item || state.careerPoints < item.pricePoints) {
+        showToast("Insufficient Career Points");
+        return;
+      }
+      state.careerPoints -= item.pricePoints;
+      grantShopItem(item);
+      saveProgressToCloud();
+      renderShop();
+      refreshHomeUI();
+    };
+  });
+
+  list.querySelectorAll("[data-watch-ad]").forEach(btn => {
+    btn.onclick = () => {
+      const item = SHOP_ITEMS.find(x => x.id === btn.dataset.watchAd);
+      if (!item) return;
+      showRewardedAd(() => {
+        const cur = (state.adProgress[item.id] || 0) + 1;
+        state.adProgress[item.id] = cur;
+        if (cur >= item.adsRequired) {
+          grantShopItem(item);
+          showToast(`${item.title} unlocked!`);
+        } else {
+          showToast(`Ad progress: ${cur}/${item.adsRequired} Ads Watched`);
+        }
+        saveProgressToCloud();
+        renderShop();
+        refreshHomeUI();
+      });
+    };
+  });
+
+  list.querySelectorAll("[data-pay-real]").forEach(btn => {
+    btn.onclick = () => {
+      const item = SHOP_ITEMS.find(x => x.id === btn.dataset.payReal);
+      if (!item) return;
+      if (processRealPayment(item.id) === true) {
+        grantShopItem(item);
+        saveProgressToCloud();
+        renderShop();
+        refreshHomeUI();
+      } else {
+        showToast("Verified store payment required — or unlock via 3/3 Rewarded Ads");
+      }
+    };
+  });
+
+  list.querySelectorAll("[data-equip]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.equip;
+      if (id.startsWith("skin_")) state.activeSkin = id.replace("skin_", "");
+      if (id.startsWith("theme_")) state.activeTheme = id.replace("theme_", "");
+      applyVisualThemeAndSkin();
+      saveProgressToCloud();
+      renderShop();
+    };
+  });
+}
+
+function grantShopItem(item) {
+  if (item.id === "vip") {
+    state.vipUnlocked = true;
+    applyVisualThemeAndSkin();
+  } else if (item.id === "bundle_boosters") {
+    state.boosters.undo += 3;
+    state.boosters.hammer += 3;
+    state.boosters.rotate += 3;
+    state.boosters.refresh += 3;
+    showToast("+3 of all Tactical Boosters added!");
+  } else if (item.id.startsWith("skin_")) {
+    const k = item.id.replace("skin_", "");
+    if (!state.unlockedSkins.includes(k)) state.unlockedSkins.push(k);
+    state.activeSkin = k;
+  } else if (item.id.startsWith("theme_")) {
+    const k = item.id.replace("theme_", "");
+    if (!state.unlockedThemes.includes(k)) state.unlockedThemes.push(k);
+    state.activeTheme = k;
+  }
+  applyVisualThemeAndSkin();
+}
+
+function applyVisualThemeAndSkin() {
+  document.body.classList.remove("theme-solar", "theme-amethyst", "theme-royal", "skin-neon", "skin-royal");
+  if (state.activeTheme && state.activeTheme !== "default") {
+    document.body.classList.add("theme-" + state.activeTheme);
+  }
+  if (state.activeSkin && state.activeSkin !== "default") {
+    document.body.classList.add("skin-" + state.activeSkin);
+  }
+  document.body.classList.toggle("vip-unlocked", Boolean(state.vipUnlocked));
+  document.body.classList.toggle("battery-saver", Boolean(state.settings.batterySaver));
+}
+
+/* ============================================================================
+ * SECURE MONETIZATION: PERSISTENT BANNER + STRICT 5-SECOND MIN VIDEO/INTERSTITIAL
+ * ============================================================================ */
+function initPersistentBannerAd() {
+  // Mount point for AdSense / AdMob / AppLovin 320x50 banner
+  const mount = document.getElementById("ad-mount-320x50");
+  if (!mount) return;
+  applyVisualThemeAndSkin();
+}
+
+let adTimerHandle = null;
+
+function runStrictMinAd(label, durationSec, onComplete) {
+  const safeDuration = Math.max(5, durationSec); // Enforce strict >= 5s minimum
+  let remaining = safeDuration;
+
+  document.getElementById("ad-type-label").textContent = label;
+  document.getElementById("ad-countdown-text").textContent = `${remaining}s`;
+  document.getElementById("ad-progress-bar").style.width = "0%";
+  document.getElementById("ad-status-sub").textContent = `Please wait ${safeDuration}s for completion...`;
+
+  const closeBtn = document.getElementById("btn-ad-close");
+  closeBtn.disabled = true;
+  closeBtn.style.visibility = "hidden";
+  closeBtn.textContent = `Wait ${remaining}s...`;
+  closeBtn.onclick = null;
+
+  openModal("modal-ad");
+  clearInterval(adTimerHandle);
+
+  adTimerHandle = setInterval(() => {
+    remaining--;
+    const pct = Math.min(100, ((safeDuration - remaining) / safeDuration) * 100);
+    document.getElementById("ad-progress-bar").style.width = pct + "%";
+
+    if (remaining > 0) {
+      document.getElementById("ad-countdown-text").textContent = `${remaining}s`;
+      closeBtn.textContent = `Wait ${remaining}s...`;
+    } else {
+      clearInterval(adTimerHandle);
+      document.getElementById("ad-countdown-text").textContent = "DONE";
+      document.getElementById("ad-status-sub").textContent = "Ad complete — tap Continue to claim.";
+      closeBtn.style.visibility = "visible";
+      closeBtn.disabled = false;
+      closeBtn.textContent = "Continue";
+      closeBtn.onclick = () => {
+        closeModal("modal-ad");
+        if (typeof onComplete === "function") onComplete();
+      };
+    }
+  }, 1000);
+}
+
+function showRewardedAd(onRewardSuccess) {
+  runStrictMinAd("REWARDED VIDEO AD", 6, onRewardSuccess);
+}
+
+function showInterstitialAd(onDone) {
+  if (state.vipUnlocked) {
+    if (onDone) onDone();
+    return;
+  }
+  runStrictMinAd("INTERSTITIAL AD", 5, onDone);
+}
+
+function maybeShowInterstitial(afterCb) {
+  if (!state.vipUnlocked && state.gamesCompleted > 0 && state.gamesCompleted % 3 === 0) {
+    showInterstitialAd(afterCb);
+  } else {
+    if (afterCb) afterCb();
+  }
+}
+
+/* ============================================================================
+ * PROFILE MODAL, SEARCHABLE ~195 COUNTRIES, STATS & SETTINGS
+ * ============================================================================ */
+let selectedCountryCodeTemp = state.countryCode;
+
+function openAccountModal(allowClose = true) {
+  selectedCountryCodeTemp = state.countryCode || "TM";
+  document.getElementById("acc-nickname").value = state.nickname || "";
+  document.getElementById("acc-country-search").value = "";
+  document.getElementById("btn-close-account").style.display = allowClose ? "inline-flex" : "none";
+  document.getElementById("google-btn-label").textContent = state.isGoogleLinked ? "Google Account Linked ✓" : "Sign in with Google";
+  renderCountryOptions("");
+  updateSelectedCountryLabel();
+  openModal("modal-account");
+}
+
+function renderCountryOptions(filterText) {
+  const q = filterText.trim().toLowerCase();
+  const listEl = document.getElementById("acc-country-list");
+  const filtered = COUNTRIES.filter(c => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q));
+  const frag = document.createDocumentFragment();
+  for (const c of filtered) {
+    const opt = document.createElement("div");
+    opt.className = "country-option" + (c.code === selectedCountryCodeTemp ? " selected" : "");
+    opt.innerHTML = `<span style="font-size:18px;">${c.flag}</span><span>${escapeHtml(c.name)}</span>`;
+    opt.onclick = () => {
+      selectedCountryCodeTemp = c.code;
+      updateSelectedCountryLabel();
+      renderCountryOptions(document.getElementById("acc-country-search").value);
+    };
+    frag.appendChild(opt);
+  }
+  listEl.innerHTML = "";
+  listEl.appendChild(frag);
+}
+
+function updateSelectedCountryLabel() {
+  const c = getCountry(selectedCountryCodeTemp);
+  document.getElementById("acc-selected-country").textContent = `Selected: ${c.flag} ${c.name}`;
+}
+
+function finalizeAccountSetup(isGuest = false) {
+  const nick = document.getElementById("acc-nickname").value.trim();
+  state.nickname = nick ? nick.slice(0, 16) : "PrismPilot";
+  state.countryCode = selectedCountryCodeTemp || "TM";
+  const wasFirstTime = !state.profileSetupDone;
+  state.profileSetupDone = true;
+  if (isGuest && !state.uid) state.uid = "guest_" + Date.now();
+
+  saveProgressToCloud();
+  closeModal("modal-account");
+  refreshHomeUI();
+
+  if (wasFirstTime && !state.tutorialDone) {
+    startInteractiveTutorial();
+  }
+}
+
+function renderStatsModal() {
+  const summary = document.getElementById("stats-summary");
+  const items = [
+    ["Career Points", formatNum(state.careerPoints)],
+    ["Best Endless", formatNum(state.bestEndless)],
+    ["Lines Cleared", formatNum(state.stats.linesCleared)],
+    ["Ice Broken", formatNum(state.stats.iceBroken)],
+    ["Max Combo", `×${state.stats.maxCombo}`],
+    ["Races / Duels Won", `${state.stats.racesWon} / ${state.stats.duelsWon}`]
+  ];
+  summary.innerHTML = items.map(([k, v]) => `
+    <div class="glass-card" style="padding:10px; border-radius:12px;">
+      <div class="text-dim" style="font-size:10px;">${k}</div>
+      <div style="font-weight:900; font-size:15px; margin-top:2px;">${v}</div>
+    </div>
+  `).join("");
+
+  const achs = [
+    { name: "First Thaw", desc: "Break 10 Frozen Blocks", done: state.stats.iceBroken >= 10 },
+    { name: "Combo Tactician", desc: "Reach a 3× Combo Chain", done: state.stats.maxCombo >= 3 },
+    { name: "Line Architect", desc: "Clear 100 Lines total", done: state.stats.linesCleared >= 100 },
+    { name: "Bronze Contender", desc: "Reach 100,000 Career Points", done: state.careerPoints >= 100000 },
+    { name: "Diamond Sovereign", desc: "Reach 100,000,000 Career Points", done: state.careerPoints >= 100000000 }
+  ];
+  document.getElementById("achievements-list").innerHTML = achs.map(a => `
+    <div class="glass-card row-between" style="padding:9px 11px; border-radius:12px; opacity:${a.done ? 1 : 0.55};">
+      <div>
+        <div style="font-weight:800; font-size:13px;">${a.done ? "🏅" : "🔒"} ${a.name}</div>
+        <div class="text-dim" style="font-size:11px;">${a.desc}</div>
+      </div>
+      <span class="league-pill ${a.done ? "tier-gold" : "tier-rookie"}">${a.done ? "UNLOCKED" : "LOCKED"}</span>
+    </div>
+  `).join("");
+}
+
+function renderDailyCalendar() {
+  const cal = document.getElementById("daily-cal-7");
+  cal.innerHTML = "";
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const done = state.dailyCompletions.includes(key);
+    const isToday = i === 0;
+    const cell = document.createElement("div");
+    cell.className = "cal-day" + (done ? " done" : "") + (isToday ? " today" : "");
+    cell.innerHTML = `<div>${d.toLocaleDateString("en-US", { weekday: "short" })}</div><div style="margin-top:4px; font-size:14px;">${done ? "✅" : isToday ? "📅" : "·"}</div>`;
+    cal.appendChild(cell);
+  }
+}
+
+/* ============================================================================
+ * NAVIGATION, REFERRAL & HOME REFRESH
+ * ============================================================================ */
+function switchView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+}
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function refreshHomeUI() {
+  const c = getCountry(state.countryCode);
+  const tier = getLeagueTier(state.careerPoints);
+
+  document.getElementById("home-flag").textContent = c.flag;
+  document.getElementById("home-nick").textContent = state.nickname;
+  document.getElementById("home-career-pts").textContent = formatNum(state.careerPoints);
+  document.getElementById("home-vip-tag").style.display = state.vipUnlocked ? "inline" : "none";
+
+  const badgeEl = document.getElementById("home-badge");
+  badgeEl.className = "league-pill " + tier.cls;
+  badgeEl.textContent = tier.badge;
+
+  const card = document.getElementById("home-profile-card");
+  const avatar = document.getElementById("home-avatar");
+  card.classList.toggle("crown-frame", Boolean(tier.isCrown));
+  avatar.classList.toggle("crown-tier", Boolean(tier.isCrown));
+  avatar.textContent = tier.isCrown ? "👑" : "💎";
+
+  document.getElementById("home-frozen-sub").textContent = `Stage ${state.frozenUnlocked} / 1,000 • Thaw all icy crystal blocks`;
+  document.getElementById("home-endless-best").textContent = `Best: ${formatNum(state.bestEndless)} • Skill Bombs`;
+
+  if (tier.next) {
+    const pct = Math.min(100, Math.max(0, ((state.careerPoints - tier.prev) / (tier.next - tier.prev)) * 100));
+    document.getElementById("tier-progress-fill").style.width = pct.toFixed(1) + "%";
+    document.getElementById("next-tier-label").textContent = `Next: ${tier.nextName}`;
+  } else {
+    document.getElementById("tier-progress-fill").style.width = "100%";
+    document.getElementById("next-tier-label").textContent = "Max Crown Tier Reached";
+  }
+
+  document.getElementById("set-sound-btn").textContent = state.settings.sound ? "ON" : "OFF";
+  document.getElementById("set-haptic-btn").textContent = state.settings.haptic ? "ON" : "OFF";
+  document.getElementById("set-perf-btn").textContent = state.settings.batterySaver ? "Battery Saver" : "120FPS High";
+  document.getElementById("set-google-state").textContent = state.isGoogleLinked
+    ? `Linked (${state.uid})`
+    : "Guest Mode (Local Save)";
+  document.getElementById("btn-game-sound").textContent = state.settings.sound ? "🔊" : "🔇";
+}
+
+function shareReferralLink() {
+  const refCode = (state.uid || state.nickname).replace(/[^a-zA-Z0-9]/g, "").slice(0, 10);
+  const url = `${location.origin}${location.pathname}?ref=${encodeURIComponent(refCode)}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).catch(() => {});
+  }
+  state.careerPoints += 500;
+  state.boosters.hammer += 1;
+  saveProgressToCloud();
+  refreshHomeUI();
+  showToast("Invite link copied! +500 Career Points & +1 Hammer");
+}
+
+function openMultiplayerLobby(isDuel) {
+  const code = isDuel ? ("#BX" + Math.floor(100 + Math.random() * 899)) : null;
+  const conn = connectMultiplayerRoom(300, code);
+  document.getElementById("lobby-title").textContent = isDuel ? "⚔️ 1v1 Private Friend Duel" : "⚡ 5-Min Online Race";
+  document.getElementById("lobby-1v1-box").style.display = isDuel ? "block" : "none";
+  if (isDuel) document.getElementById("duel-room-code").textContent = code;
+
+  const listEl = document.getElementById("lobby-players-list");
+  const meTier = getLeagueTier(state.careerPoints);
+  const meCountry = getCountry(state.countryCode);
+  const rows = [
+    { nick: state.nickname + " (You)", flag: meCountry.flag, badge: meTier },
+    ...conn.opponents
+  ];
+  listEl.innerHTML = rows.map(r => `
+    <div class="lb-row">
+      <span class="lb-flag">${r.flag}</span>
+      <span class="lb-nick">${escapeHtml(r.nick)}</span>
+      <span class="league-pill ${r.badge.cls}">${r.badge.badge}</span>
+    </div>
+  `).join("");
+
+  document.getElementById("btn-copy-duel-link").onclick = () => {
+    const activeCode = document.getElementById("duel-room-code").textContent;
+    const link = `${location.origin}${location.pathname}?duel=${encodeURIComponent(activeCode)}`;
+    if (navigator.clipboard) navigator.clipboard.writeText(link).catch(() => {});
+    showToast(`Duel link for ${activeCode} copied!`);
+  };
+
+  document.getElementById("btn-join-duel-code").onclick = () => {
+    const val = document.getElementById("input-join-code").value.trim().toUpperCase();
+    if (!val || val.length < 4) { showToast("Enter a valid 5-char code like #BX742"); return; }
+    const normalized = val.startsWith("#") ? val : "#" + val;
+    document.getElementById("duel-room-code").textContent = normalized;
+    showToast(`Joined private room ${normalized}`);
+  };
+
+  document.getElementById("btn-start-multiplayer").onclick = () => {
+    const activeCode = isDuel ? document.getElementById("duel-room-code").textContent : null;
+    startGameMode(isDuel ? "duel" : "race", { opponents: conn.opponents, roomCode: activeCode });
+  };
+
+  switchView("lobby");
+}
+
+/* ============================================================================
+ * WIRE UP EVENTS & BOOTSTRAP
+ * ============================================================================ */
+function bindEvents() {
+  // Home Mode Buttons
+  document.getElementById("btn-mode-frozen").onclick = () => {
+    const lvl = state.frozenUnlocked;
+    const range = lvl <= 100 ? "1-100" : lvl <= 300 ? "101-300" : lvl <= 600 ? "301-600" : "601-1000";
+    renderStagesMap(range);
+    switchView("stages");
+  };
+  document.getElementById("btn-mode-endless").onclick = () => startGameMode("endless");
+  document.getElementById("btn-mode-race").onclick = () => openMultiplayerLobby(false);
+  document.getElementById("btn-mode-duel").onclick = () => openMultiplayerLobby(true);
+  document.getElementById("btn-mode-daily").onclick = () => { renderDailyCalendar(); openModal("modal-daily"); };
+  document.getElementById("btn-play-daily-seed").onclick = () => { closeModal("modal-daily"); startGameMode("daily"); };
+  document.getElementById("btn-mode-zen").onclick = () => startGameMode("zen");
+
+  // Quick Nav
+  document.getElementById("btn-nav-lb").onclick = () => { renderLeaderboards(); switchView("leaderboard"); };
+  document.getElementById("btn-nav-shop").onclick = () => { renderShop(); switchView("shop"); };
+  document.getElementById("btn-nav-invite").onclick = shareReferralLink;
+  document.getElementById("btn-lb-invite").onclick = shareReferralLink;
+  document.getElementById("btn-nav-tutorial").onclick = startInteractiveTutorial;
+  document.getElementById("btn-banner-vip").onclick = () => { renderShop(); switchView("shop"); };
+
+  // Back Buttons
+  document.getElementById("btn-stages-back").onclick = () => { switchView("home"); refreshHomeUI(); };
+  document.getElementById("btn-lobby-back").onclick = () => { switchView("home"); refreshHomeUI(); };
+  document.getElementById("btn-lb-back").onclick = () => { switchView("home"); refreshHomeUI(); };
+  document.getElementById("btn-shop-back").onclick = () => { switchView("home"); refreshHomeUI(); };
+  document.getElementById("btn-game-exit").onclick = () => {
+    game.active = false;
+    clearInterval(game.timerHandle);
+    switchView("home");
+    refreshHomeUI();
+  };
+
+  // Stage Tier Tabs & Jump
+  document.querySelectorAll("#stage-tier-tabs .tier-tab").forEach(btn => {
+    btn.onclick = () => renderStagesMap(btn.dataset.range);
+  });
+  document.getElementById("btn-jump-current").onclick = () => startGameMode("frozen", { stageLevel: state.frozenUnlocked });
+
+  // Leaderboard Tabs
+  document.querySelectorAll(".lb-tab").forEach(btn => {
+    btn.onclick = () => { lbActiveTab = btn.dataset.lbtab; renderLeaderboards(); };
+  });
+
+  // Boosters
+  document.getElementById("tool-undo").onclick = () => useBooster("undo");
+  document.getElementById("tool-hammer").onclick = () => useBooster("hammer");
+  document.getElementById("tool-rotate").onclick = () => useBooster("rotate");
+  document.getElementById("tool-refresh").onclick = () => useBooster("refresh");
+
+  // Profile / Account Modal
+  document.getElementById("btn-edit-profile").onclick = () => openAccountModal(true);
+  document.getElementById("btn-close-account").onclick = () => closeModal("modal-account");
+  document.getElementById("acc-country-search").addEventListener("input", (e) => renderCountryOptions(e.target.value));
+  document.getElementById("btn-google-signin").onclick = async () => {
+    const ok = await signInWithGoogle();
+    if (ok) {
+      document.getElementById("google-btn-label").textContent = "Google Account Linked ✓";
+      document.getElementById("acc-nickname").value = state.nickname;
+      selectedCountryCodeTemp = state.countryCode;
+      updateSelectedCountryLabel();
+      renderCountryOptions("");
+      refreshHomeUI();
+    }
+  };
+  document.getElementById("btn-continue-guest").onclick = () => finalizeAccountSetup(true);
+  document.getElementById("btn-save-account").onclick = () => finalizeAccountSetup(false);
+
+  // Tutorial Skip
+  document.getElementById("btn-tut-skip").onclick = finishTutorial;
+
+  // Stats & Settings
+  document.getElementById("btn-open-stats").onclick = () => { renderStatsModal(); openModal("modal-stats"); };
+  document.getElementById("btn-open-settings").onclick = () => { refreshHomeUI(); openModal("modal-settings"); };
+  document.getElementById("set-sound-btn").onclick = () => {
+    state.settings.sound = !state.settings.sound;
+    saveProgressToCloud(); refreshHomeUI();
+  };
+  document.getElementById("btn-game-sound").onclick = () => {
+    state.settings.sound = !state.settings.sound;
+    saveProgressToCloud(); refreshHomeUI();
+  };
+  document.getElementById("set-haptic-btn").onclick = () => {
+    state.settings.haptic = !state.settings.haptic;
+    saveProgressToCloud(); refreshHomeUI();
+  };
+  document.getElementById("set-perf-btn").onclick = () => {
+    state.settings.batterySaver = !state.settings.batterySaver;
+    applyVisualThemeAndSkin();
+    saveProgressToCloud(); refreshHomeUI();
+  };
+  document.getElementById("btn-link-google-settings").onclick = async () => {
+    await signInWithGoogle();
+    refreshHomeUI();
+  };
+}
+
+async function bootstrap() {
+  initGridDOM();
+  initTrayInteractions();
+  bindEvents();
+  applyVisualThemeAndSkin();
+  initPersistentBannerAd();
+  refreshHomeUI();
+  await initFirebaseServices();
+
+  // Check URL referral or duel invite parameter
+  const params = new URLSearchParams(location.search);
+  if (params.get("ref") && !state.referralClaimedFrom) {
+    state.referralClaimedFrom = params.get("ref");
+    state.careerPoints += 500;
+    state.boosters.hammer += 1;
+    saveProgressToCloud();
+    refreshHomeUI();
+  }
+
+  if (!state.profileSetupDone) {
+    openAccountModal(false);
+  }
+}
+
+bootstrap();
+</script>
+</body>
+</html>
+```
